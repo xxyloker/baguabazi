@@ -1,7 +1,7 @@
 //! PostgreSQL 存取：批语规则表、排盘记录表与省市坐标表。
 
 use crate::places::{self, City, Province};
-use crate::rules::JudgmentRule;
+use crate::rules::{self, JudgmentRule};
 use anyhow::{Context, Result};
 use postgres::{Client, NoTls};
 use serde::{Deserialize, Serialize};
@@ -65,11 +65,14 @@ pub fn init_schema(client: &mut Client) -> Result<()> {
 }
 
 pub fn load_seed_rules() -> Result<Vec<JudgmentRule>> {
-    serde_json::from_str::<Vec<JudgmentRule>>(SEED_JSON)
-        .context("解析内置批语库 data/judgments.json 失败")
+    let rules = serde_json::from_str::<Vec<JudgmentRule>>(SEED_JSON)
+        .context("解析内置批语库 data/judgments.json 失败")?;
+    rules::validate_rules(&rules)?;
+    Ok(rules)
 }
 
 pub fn seed_rules(client: &mut Client, rules: &[JudgmentRule]) -> Result<usize> {
+    rules::validate_rules(rules)?;
     let mut tx = client.transaction().context("开启事务失败")?;
     for rule in rules {
         let condition = &rule.condition;
@@ -236,6 +239,7 @@ pub fn load_rules(client: &mut Client, category: Option<&str>) -> Result<Vec<Jud
             tags,
         });
     }
+    rules::validate_rules(&rules)?;
     Ok(rules)
 }
 

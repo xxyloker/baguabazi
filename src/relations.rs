@@ -17,7 +17,7 @@ pub struct Relation {
     pub stems: Vec<String>,
     /// 涉及的地支（若有）。
     pub branches: Vec<String>,
-    /// 合化/会方的结果五行（若有）。
+    /// 传统合化/会方的结果五行（未判成化/成局条件）。
     pub result: Option<String>,
 }
 
@@ -70,7 +70,7 @@ fn analyze_stem_relations(stems: &[Stem; 4], out: &mut Vec<Relation>) {
                 out.push(Relation {
                     kind: "天干五合".to_string(),
                     detail: format!(
-                        "{}干{}与{}干{}相合（化{}）",
+                        "{}干{}与{}干{}相合（传统化{}，化气条件未判）",
                         PILLAR_LABELS[i],
                         stems[i],
                         PILLAR_LABELS[j],
@@ -171,7 +171,7 @@ fn analyze_branch_combinations(branches: &[Branch; 4], out: &mut Vec<Relation>) 
             "三合",
             set,
             branches,
-            &format!("三合{}局", wx.name()),
+            &format!("三合{}局（成局条件未判）", wx.name()),
             format!("{}局", wx.name()),
         );
     }
@@ -181,7 +181,7 @@ fn analyze_branch_combinations(branches: &[Branch; 4], out: &mut Vec<Relation>) 
             "三会",
             set,
             branches,
-            &format!("三会{}方", wx.name()),
+            &format!("三会{}方（成方条件未判）", wx.name()),
             format!("{}方", wx.name()),
         );
     }

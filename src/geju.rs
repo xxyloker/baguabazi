@@ -44,6 +44,14 @@ fn is_yang_ren_branch(stem: Stem, branch: Branch) -> bool {
     )
 }
 
+/// 日主临官禄位：甲寅、乙卯、丙戊巳、丁己午、庚申、辛酉、壬亥、癸子。
+fn is_lu_branch(stem: Stem, branch: Branch) -> bool {
+    matches!(
+        (stem.0, branch.0),
+        (0, 2) | (1, 3) | (2, 5) | (3, 6) | (4, 5) | (5, 6) | (6, 8) | (7, 9) | (8, 11) | (9, 0)
+    )
+}
+
 /// 月令本气法取格。
 pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
     let day_stem = gzs[2].stem;
@@ -55,22 +63,36 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
         role: "本气",
     });
     let god = ten_god(day_stem, main.stem);
+    let direct = if is_lu_branch(day_stem, month_branch) {
+        Some((
+            "建禄格",
+            format!("日主{}临官在{}（禄位）", day_stem, month_branch),
+        ))
+    } else if is_yang_ren_branch(day_stem, month_branch) {
+        Some(("羊刃格", format!("日主{}羊刃在{}", day_stem, month_branch)))
+    } else {
+        None
+    };
 
-    let name = match god {
-        TenGod::ZhengGuan => "正官格",
-        TenGod::QiSha => "七杀格",
-        TenGod::ZhengCai => "正财格",
-        TenGod::PianCai => "偏财格",
-        TenGod::ZhengYin => "正印格",
-        TenGod::PianYin => "偏印格",
-        TenGod::ShiShen => "食神格",
-        TenGod::ShangGuan => "伤官格",
-        TenGod::BiJian => "建禄格",
-        TenGod::JieCai => {
-            if is_yang_ren_branch(day_stem, month_branch) {
-                "羊刃格"
-            } else {
-                "月劫格"
+    let name = if let Some((name, _)) = &direct {
+        *name
+    } else {
+        match god {
+            TenGod::ZhengGuan => "正官格",
+            TenGod::QiSha => "七杀格",
+            TenGod::ZhengCai => "正财格",
+            TenGod::PianCai => "偏财格",
+            TenGod::ZhengYin => "正印格",
+            TenGod::PianYin => "偏印格",
+            TenGod::ShiShen => "食神格",
+            TenGod::ShangGuan => "伤官格",
+            TenGod::BiJian => "建禄格",
+            TenGod::JieCai => {
+                if is_yang_ren_branch(day_stem, month_branch) {
+                    "羊刃格"
+                } else {
+                    "月劫格"
+                }
             }
         }
     };
@@ -81,8 +103,12 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
         .enumerate()
         .any(|(i, gz)| i != 2 && gz.stem == main.stem);
 
+    let direct_note = direct
+        .as_ref()
+        .map(|(_, note)| format!("；{note}"))
+        .unwrap_or_default();
     let basis = format!(
-        "月令{}本气藏{}，为日主{}；{}",
+        "月令{}本气藏{}，为日主{}；{}{}",
         month_branch,
         main.stem,
         god.name(),
@@ -90,7 +116,8 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
             "本气透干"
         } else {
             "本气不透干"
-        }
+        },
+        direct_note
     );
 
     PatternInfo {
@@ -101,7 +128,7 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
         transparent,
         basis,
         method: "月令本气法（参考）".to_string(),
-        note: "格局取法有本气、透干、月令分日等不同流派；此处仅取月令本气，供初步参考。"
+        note: "格局取法有本气、透干、月令分日等不同流派；建禄/羊刃按日主禄刃位优先判定，其余取月令本气，供初步参考。"
             .to_string(),
     }
 }
@@ -230,6 +257,25 @@ mod tests {
         // 乙日寅月，寅藏甲为劫财，乙非阳干羊刃 → 月劫格
         let gzs2 = [gz("甲子"), gz("丙寅"), gz("乙丑"), gz("庚辰")];
         assert_eq!(determine_pattern(&gzs2).name, "月劫格");
+    }
+
+    #[test]
+    fn pattern_direct_lu_and_yangren_branches() {
+        // 戊日巳月：戊禄在巳，应为建禄格（而非月令本气丙火所对应的偏印格）
+        let wu_si = [gz("甲午"), gz("己巳"), gz("戊寅"), gz("戊午")];
+        let p = determine_pattern(&wu_si);
+        assert_eq!(p.name, "建禄格");
+        assert!(p.basis.contains("禄位"));
+
+        // 己日午月：己禄在午，应为建禄格
+        let ji_wu = [gz("甲午"), gz("庚午"), gz("己丑"), gz("庚午")];
+        assert_eq!(determine_pattern(&ji_wu).name, "建禄格");
+
+        // 戊日午月：戊羊刃在午，应为羊刃格
+        let wu_wu = [gz("甲午"), gz("庚午"), gz("戊申"), gz("戊午")];
+        let p = determine_pattern(&wu_wu);
+        assert_eq!(p.name, "羊刃格");
+        assert!(p.basis.contains("羊刃"));
     }
 
     #[test]

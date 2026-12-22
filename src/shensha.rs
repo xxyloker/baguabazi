@@ -27,7 +27,7 @@ pub struct ShenShaHit {
 fn add_hit(hits: &mut Vec<ShenShaHit>, name: &str, target: &str, value: &str, basis: &str) {
     let duplicate = hits
         .iter()
-        .any(|h| h.name == name && h.target == target && h.value == value);
+        .any(|h| h.name == name && h.target == target && h.value == value && h.basis == basis);
     if !duplicate {
         hits.push(ShenShaHit {
             name: name.to_string(),

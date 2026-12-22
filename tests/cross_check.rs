@@ -73,7 +73,7 @@ fn cross_check_around_lichun_boundaries() {
     for year in 1980..=2040 {
         // 用 lunar-rs 自己的节气时刻，在节气前后各 1 分钟都没有可表示的分钟级差异时，
         // 取当天 00:00 和 23:00 两个时刻对拍即可覆盖立春日期附近。
-        let lichun = baguabazi::solar_terms::li_chun(year);
+        let lichun = baguabazi::solar_terms::li_chun(year).unwrap();
         let date = lichun.date();
         for hour in [0u32, 23] {
             let ours = our_pillars(

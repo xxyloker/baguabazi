@@ -120,6 +120,11 @@ fn build_options(
 ) -> Result<ChartOptions> {
     let boundary = DayBoundary::parse(day_boundary)
         .ok_or_else(|| anyhow!("无法识别换日规则：{day_boundary}（可用：zichu / midnight）"))?;
+    if boundary == DayBoundary::ZiChu && midnight_next_day_stem {
+        return Err(anyhow!(
+            "--midnight-next-day-stem 仅在 --day-boundary midnight 下生效"
+        ));
+    }
     Ok(ChartOptions {
         day_boundary: boundary,
         midnight_hour_from_next_day: midnight_next_day_stem,
@@ -235,7 +240,6 @@ fn run_db(dsn: Option<&str>, command: DbCommands) -> Result<()> {
             }
         }
         DbCommands::Stats => {
-            db::init_schema(&mut client)?;
             println!("批语规则总数：{}", db::count_rules(&mut client)?);
         }
         DbCommands::Records { limit, json } => {

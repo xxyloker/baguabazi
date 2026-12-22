@@ -324,37 +324,41 @@ fn build_pillar(label: &str, gz: GanZhi, day_stem: Stem, is_day: bool) -> Pillar
     }
 }
 
-pub fn calc_year_pillar(dt: NaiveDateTime) -> GanZhi {
+pub fn calc_year_pillar(dt: NaiveDateTime) -> Result<GanZhi> {
     calc_year_pillar_at(dt, None)
 }
 
 /// `dt` 与节气时刻处于同一时制（`longitude = Some` 时为真太阳时）。
-pub fn calc_year_pillar_at(dt: NaiveDateTime, longitude: Option<f64>) -> GanZhi {
-    let lichun = solar_terms::li_chun_for(dt.year(), longitude);
+pub fn calc_year_pillar_at(dt: NaiveDateTime, longitude: Option<f64>) -> Result<GanZhi> {
+    let lichun = solar_terms::li_chun_for(dt.year(), longitude)?;
     let gz_year = if dt < lichun {
         dt.year() - 1
     } else {
         dt.year()
     };
     let index = (gz_year - 1984).rem_euclid(60) as usize;
-    GanZhi::from_index(index)
+    Ok(GanZhi::from_index(index))
 }
 
-pub fn calc_month_pillar(dt: NaiveDateTime, year_stem: Stem) -> GanZhi {
+pub fn calc_month_pillar(dt: NaiveDateTime, year_stem: Stem) -> Result<GanZhi> {
     calc_month_pillar_at(dt, year_stem, None)
 }
 
 /// `dt` 与节气时刻处于同一时制（`longitude = Some` 时为真太阳时）。
-pub fn calc_month_pillar_at(dt: NaiveDateTime, year_stem: Stem, longitude: Option<f64>) -> GanZhi {
-    let prev = solar_terms::prev_jie_for(dt, longitude);
+pub fn calc_month_pillar_at(
+    dt: NaiveDateTime,
+    year_stem: Stem,
+    longitude: Option<f64>,
+) -> Result<GanZhi> {
+    let prev = solar_terms::prev_jie_for(dt, longitude)?;
     let branch_index = solar_terms::jie_month_branch(prev.name)
-        .expect("prev_jie always returns one of the twelve jie");
+        .ok_or_else(|| anyhow::anyhow!("未知节令：{}", prev.name))?;
     let month_branch = Branch(branch_index);
     // 五虎遁：甲己之年丙作首，乙庚之岁戊为头，丙辛必定寻庚起，丁壬壬位顺行流，戊癸甲寅。
     let first_stem = ((year_stem.0 as usize % 5) * 2 + 2) % 10;
     let offset = ((branch_index as usize) + 12 - 2) % 12; // 寅月为 0
     let month_stem = Stem(((first_stem + offset) % 10) as u8);
-    GanZhi::new(month_stem, month_branch).expect("month stem/branch parity is always valid")
+    Ok(GanZhi::new(month_stem, month_branch).expect("month stem/branch parity is always valid"))
 }
 
 pub fn calc_day_pillar(dt: NaiveDateTime, boundary: DayBoundary) -> GanZhi {
@@ -512,16 +516,16 @@ fn compute_dayun(
     day_stem: Stem,
     gender: Gender,
     longitude: Option<f64>,
-) -> DayunInfo {
+) -> Result<DayunInfo> {
     let yang_year = year_gz.stem.yin_yang() == YinYang::Yang;
     let forward = match gender {
         Gender::Male => yang_year,
         Gender::Female => !yang_year,
     };
     let target: JieMoment = if forward {
-        solar_terms::next_jie_for(birth, longitude)
+        solar_terms::next_jie_for(birth, longitude)?
     } else {
-        solar_terms::prev_jie_for(birth, longitude)
+        solar_terms::prev_jie_for(birth, longitude)?
     };
 
     let diff = if forward {
@@ -533,13 +537,25 @@ fn compute_dayun(
 
     // 三天折一年，一天折四个月，一小时折五天。
     let total_years = secs / (3.0 * 86400.0);
-    let years = total_years.floor() as u32;
+    let mut years = total_years.floor() as u32;
     let rem_months = (total_years - years as f64) * 12.0;
-    let months = rem_months.floor() as u32;
-    let days = ((rem_months - months as f64) * 30.0).round() as u32;
+    let mut months = rem_months.floor() as u32;
+    let mut days = ((rem_months - months as f64) * 30.0).round() as u32;
+    if days >= 30 {
+        days -= 30;
+        months += 1;
+    }
+    if months >= 12 {
+        months -= 12;
+        years += 1;
+    }
 
     let start_age = years;
-    let start_year = birth.year() + years as i32;
+    let start_dt = birth
+        .checked_add_months(chrono::Months::new(years * 12 + months))
+        .and_then(|dt| dt.checked_add_days(chrono::Days::new(days as u64)))
+        .ok_or_else(|| anyhow::anyhow!("计算大运起运日期溢出：{birth}"))?;
+    let start_year = start_dt.year();
     let sign = if forward { 1 } else { -1 };
 
     let mut steps = Vec::with_capacity(10);
@@ -564,7 +580,7 @@ fn compute_dayun(
         });
     }
 
-    DayunInfo {
+    Ok(DayunInfo {
         direction: if forward {
             "顺行".to_string()
         } else {
@@ -581,7 +597,7 @@ fn compute_dayun(
             gender.name()
         ),
         steps,
-    }
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -596,13 +612,19 @@ pub fn compute_chart(
     if let Some(longitude) = opts.longitude {
         true_solar::validate_longitude(longitude)?;
     }
+    if !(1..=9999).contains(&dt.year()) {
+        bail!(
+            "仅支持公元 1–9999 年之间的日期时间，当前为 {} 年",
+            dt.year()
+        );
+    }
 
     // 真太阳时：把出生时钟换算到当地真太阳时；节气时刻同步换算到同一时制。
     let effective_dt = true_solar::to_true_solar_option(dt, opts.longitude);
     let true_solar_info = build_true_solar_info(dt, opts, effective_dt);
 
-    let year_gz = calc_year_pillar_at(effective_dt, opts.longitude);
-    let month_gz = calc_month_pillar_at(effective_dt, year_gz.stem, opts.longitude);
+    let year_gz = calc_year_pillar_at(effective_dt, opts.longitude)?;
+    let month_gz = calc_month_pillar_at(effective_dt, year_gz.stem, opts.longitude)?;
     let day_gz = calc_day_pillar(effective_dt, opts.day_boundary);
     let hour_gz = calc_hour_pillar_for_chart(effective_dt, day_gz, opts);
     let gzs = [year_gz, month_gz, day_gz, hour_gz];
@@ -616,9 +638,18 @@ pub fn compute_chart(
     };
 
     let lunar_date = build_lunar_date(effective_dt, opts);
-    let solar_terms_around = build_solar_terms_around(effective_dt, opts);
-    let dayun =
-        gender.map(|g| compute_dayun(effective_dt, year_gz, month_gz, day_stem, g, opts.longitude));
+    let solar_terms_around = build_solar_terms_around(effective_dt, opts)?;
+    let dayun = match gender {
+        Some(g) => Some(compute_dayun(
+            effective_dt,
+            year_gz,
+            month_gz,
+            day_stem,
+            g,
+            opts.longitude,
+        )?),
+        None => None,
+    };
 
     let wuxing = compute_wuxing(&gzs);
     let strength = compute_strength(&gzs);
@@ -627,7 +658,7 @@ pub fn compute_chart(
 
     Ok(Chart {
         input: ChartInput {
-            datetime: dt.format("%Y-%m-%d %H:%M").to_string(),
+            datetime: format_input_datetime(dt),
             gender,
             day_boundary: opts.day_boundary,
             midnight_hour_from_next_day: opts.midnight_hour_from_next_day,
@@ -710,16 +741,19 @@ fn build_lunar_date(effective_dt: NaiveDateTime, opts: &ChartOptions) -> String 
         .unwrap_or_default()
 }
 
-fn build_solar_terms_around(effective_dt: NaiveDateTime, opts: &ChartOptions) -> SolarTermsAround {
-    let prev_jie = solar_terms::prev_jie_for(effective_dt, opts.longitude);
-    let next_jie = solar_terms::next_jie_for(effective_dt, opts.longitude);
-    let lichun = solar_terms::li_chun_for(effective_dt.year(), opts.longitude);
+fn build_solar_terms_around(
+    effective_dt: NaiveDateTime,
+    opts: &ChartOptions,
+) -> Result<SolarTermsAround> {
+    let prev_jie = solar_terms::prev_jie_for(effective_dt, opts.longitude)?;
+    let next_jie = solar_terms::next_jie_for(effective_dt, opts.longitude)?;
+    let lichun = solar_terms::li_chun_for(effective_dt.year(), opts.longitude)?;
     let time_basis = if opts.longitude.is_some() {
         "真太阳时"
     } else {
         "北京时间"
     };
-    SolarTermsAround {
+    Ok(SolarTermsAround {
         prev_jie: SolarTermPoint {
             name: prev_jie.name.to_string(),
             datetime: prev_jie.datetime.format("%Y-%m-%d %H:%M:%S").to_string(),
@@ -733,6 +767,14 @@ fn build_solar_terms_around(effective_dt: NaiveDateTime, opts: &ChartOptions) ->
             datetime: lichun.format("%Y-%m-%d %H:%M:%S").to_string(),
         },
         time_basis: time_basis.to_string(),
+    })
+}
+
+fn format_input_datetime(dt: NaiveDateTime) -> String {
+    if dt.second() == 0 {
+        dt.format("%Y-%m-%d %H:%M").to_string()
+    } else {
+        dt.format("%Y-%m-%d %H:%M:%S").to_string()
     }
 }
 
@@ -895,10 +937,63 @@ mod tests {
         .unwrap();
         let dayun = chart.dayun.unwrap();
         assert_eq!(dayun.direction, "逆行");
-        // 24 天 2 小时 12 分 33 秒 ≈ 8 年 0 个月 11 天
+        // 24 天 2 小时 12 分 33 秒 ≈ 8 年 0 个月 11 天，出生加 8 年 0 个月 11 天 → 2008-01-12
         assert_eq!(dayun.start_age_years, 8);
+        assert_eq!(dayun.start_age_months, 0);
+        assert_eq!(dayun.start_age_days, 11);
+        assert_eq!(dayun.start_year, 2008);
+        assert_eq!(dayun.steps[0].start_year, 2008);
+        assert_eq!(dayun.steps[0].end_year, 2018);
         // 月柱丙子逆行：第一步乙亥
         assert_eq!(dayun.steps[0].gan_zhi, "乙亥");
         assert_eq!(dayun.steps[1].gan_zhi, "甲戌");
+    }
+
+    #[test]
+    fn dayun_start_year_counts_months_and_days() {
+        // 1999-11-25 10:00 男：起运约 5 岁 8 个月 25 天，交运年份应为 2005
+        let first = compute_chart(
+            dt(1999, 11, 25, 10, 0),
+            Some(Gender::Male),
+            &ChartOptions::default(),
+        )
+        .unwrap()
+        .dayun
+        .unwrap();
+        assert_eq!(first.start_age_years, 5);
+        assert_eq!(first.start_year, 2005);
+        assert_eq!(first.steps[0].start_year, 2005);
+
+        // 2000-12-20 10:00 男：起运约 5 岁 4 个月 24 天，交运年份应为 2006
+        let second = compute_chart(
+            dt(2000, 12, 20, 10, 0),
+            Some(Gender::Male),
+            &ChartOptions::default(),
+        )
+        .unwrap()
+        .dayun
+        .unwrap();
+        assert_eq!(second.start_age_years, 5);
+        assert_eq!(second.start_year, 2006);
+    }
+
+    #[test]
+    fn rejects_invalid_years_instead_of_panicking() {
+        // lunar-rs 在部分古老年份会返回无效节气日期，应返回 Err 而不是 panic。
+        assert!(compute_chart(dt(1000, 1, 1, 0, 0), None, &ChartOptions::default()).is_err());
+        assert!(compute_chart(dt(0, 1, 1, 0, 0), None, &ChartOptions::default()).is_err());
+    }
+
+    #[test]
+    fn preserves_input_seconds() {
+        let with_seconds = NaiveDate::from_ymd_opt(2000, 1, 1)
+            .unwrap()
+            .and_hms_opt(0, 0, 30)
+            .unwrap();
+        let chart = compute_chart(with_seconds, None, &ChartOptions::default()).unwrap();
+        assert_eq!(chart.input.datetime, "2000-01-01 00:00:30");
+        let no_seconds =
+            compute_chart(dt(2000, 1, 1, 0, 0), None, &ChartOptions::default()).unwrap();
+        assert_eq!(no_seconds.input.datetime, "2000-01-01 00:00");
     }
 }

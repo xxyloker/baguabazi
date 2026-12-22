@@ -258,14 +258,8 @@ impl BaziApp {
             state.set_value(longitude_text, window, cx);
         });
 
-        let facts = crate::facts::build_facts(&chart);
         let dsn = self.dsn.clone();
-        let judgments = (|| -> Result<Vec<MatchedJudgment>> {
-            let mut client = db::connect(dsn.as_deref())?;
-            let rules = db::load_rules(&mut client, None)
-                .context("读取批语规则失败；请先运行：baguabazi db init && baguabazi db seed")?;
-            Ok(interpreter::match_rules(&rules, &facts))
-        })();
+        let judgments = match_judgments(&chart, dsn.as_deref());
 
         match judgments {
             Ok(judgments) => {
@@ -320,27 +314,26 @@ impl BaziApp {
             midnight_hour_from_next_day: self.midnight_next_day,
             longitude,
         };
-        let dsn = self.dsn.clone();
-
-        let outcome = (|| -> Result<GuiResult> {
-            let chart = bazi::compute_chart_from_str(&datetime, gender, &options)?;
-            let facts = crate::facts::build_facts(&chart);
-            let mut client = db::connect(dsn.as_deref())?;
-            let rules = db::load_rules(&mut client, None)
-                .context("读取批语规则失败；请先运行：baguabazi db init && baguabazi db seed")?;
-            let judgments = interpreter::match_rules(&rules, &facts);
-            Ok(GuiResult { chart, judgments })
-        })();
-
-        match outcome {
-            Ok(result) => {
-                self.result = Some(result);
-                self.error = None;
-            }
+        let chart = match bazi::compute_chart_from_str(&datetime, gender, &options) {
+            Ok(chart) => chart,
             Err(error) => {
                 self.error = Some(format!("{error:#}").into());
+                cx.notify();
+                return;
             }
-        }
+        };
+        let dsn = self.dsn.clone();
+        let judgments = match match_judgments(&chart, dsn.as_deref()) {
+            Ok(judgments) => {
+                self.error = None;
+                judgments
+            }
+            Err(error) => {
+                self.error = Some(format!("批语加载失败：{error:#}").into());
+                Vec::new()
+            }
+        };
+        self.result = Some(GuiResult { chart, judgments });
         cx.notify();
     }
 
@@ -663,6 +656,14 @@ impl BaziApp {
             ))
             .into_any_element()
     }
+}
+
+fn match_judgments(chart: &bazi::Chart, dsn: Option<&str>) -> Result<Vec<MatchedJudgment>> {
+    let facts = crate::facts::build_facts(chart);
+    let mut client = db::connect(dsn)?;
+    let rules = db::load_rules(&mut client, None)
+        .context("读取批语规则失败；请先运行：baguabazi db init && baguabazi db seed")?;
+    Ok(interpreter::match_rules(&rules, &facts))
 }
 
 const APP_ICON_PNG: &[u8] = include_bytes!("../../assets/icon.png");
