@@ -1,0 +1,1912 @@
+[
+  {
+    "code": "day_master_jia_classic",
+    "category": "日主",
+    "title": "甲木日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "甲"
+    },
+    "text": "甲木参天，脱胎要火。春不容金，秋不容土。火炽乘龙，水宕骑虎。地润天和，植立千古。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "甲木",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_yi_classic",
+    "category": "日主",
+    "title": "乙木日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "乙"
+    },
+    "text": "乙木虽柔，刲羊解牛。怀丁抱丙，跨凤乘猴。虚湿之地，骑马亦忧。藤萝系甲，可春可秋。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "乙木",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_bing_classic",
+    "category": "日主",
+    "title": "丙火日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "丙"
+    },
+    "text": "丙火猛烈，欺霜侮雪。能煅庚金，逢辛反怯。土众成慈，水猖显节。虎马犬乡，甲来成灭。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "丙火",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_ding_classic",
+    "category": "日主",
+    "title": "丁火日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "丁"
+    },
+    "text": "丁火柔中，内性昭融。抱乙而孝，合壬而忠。旺而不烈，衰而不穷。如有嫡母，可秋可冬。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "丁火",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_wu_classic",
+    "category": "日主",
+    "title": "戊土日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "戊"
+    },
+    "text": "戊土固重，既中且正。静翕动辟，万物司命。水润物生，火燥物病。若在艮坤，怕冲宜静。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "戊土",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_ji_classic",
+    "category": "日主",
+    "title": "己土日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "己"
+    },
+    "text": "己土卑湿，中正蓄藏。不愁木盛，不畏水狂。火少火晦，金多金光。若要物旺，宜助宜帮。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "己土",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_geng_classic",
+    "category": "日主",
+    "title": "庚金日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "庚"
+    },
+    "text": "庚金带煞，刚健为最。得水而清，得火而锐。土润则生，土干则脆。能赢甲兄，输于乙妹。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "庚金",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_xin_classic",
+    "category": "日主",
+    "title": "辛金日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "辛"
+    },
+    "text": "辛金软弱，温润而清。畏土之叠，乐水之盈。能扶社稷，能救生灵。热则喜母，寒则喜丁。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "辛金",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_ren_classic",
+    "category": "日主",
+    "title": "壬水日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "壬"
+    },
+    "text": "壬水通河，能泄金气。刚中之德，周流不滞。通根透癸，冲天奔地。化则有情，从则相济。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "壬水",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_gui_classic",
+    "category": "日主",
+    "title": "癸水日主（滴天髓）",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "癸"
+    },
+    "text": "癸水至弱，达于天津。得龙而运，功化斯神。不愁火土，不论庚辛。合戊见火，化象斯真。",
+    "source": "《滴天髓》·论天干",
+    "source_type": "classic",
+    "priority": 100,
+    "tags": [
+      "日主",
+      "癸水",
+      "古籍"
+    ]
+  },
+  {
+    "code": "day_master_jia_summary",
+    "category": "日主",
+    "title": "甲木日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "甲"
+    },
+    "text": "甲为阳木，如参天大树：正直、进取、有担当，重原则与成长空间；喜阳光与润泽，忌金克太过。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "甲木"
+    ]
+  },
+  {
+    "code": "day_master_yi_summary",
+    "category": "日主",
+    "title": "乙木日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "乙"
+    },
+    "text": "乙为阴木，如花草藤萝：柔和、灵活、韧性足，善借力与适应环境；喜丙火照暖，忌湿重阴寒。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "乙木"
+    ]
+  },
+  {
+    "code": "day_master_bing_summary",
+    "category": "日主",
+    "title": "丙火日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "丙"
+    },
+    "text": "丙为阳火，如太阳：热情开朗、光明磊落、乐于助人；喜木生，忌水旺克抑与土众晦光。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "丙火"
+    ]
+  },
+  {
+    "code": "day_master_ding_summary",
+    "category": "日主",
+    "title": "丁火日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "丁"
+    },
+    "text": "丁为阴火，如灯烛：细腻温暖、内秀重情、思虑周全；喜木薪相续，忌湿土晦火。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "丁火"
+    ]
+  },
+  {
+    "code": "day_master_wu_summary",
+    "category": "日主",
+    "title": "戊土日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "戊"
+    },
+    "text": "戊为阳土，如高山厚土：稳重笃实、守信包容、能扛事；喜水润木疏，忌火燥土顽。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "戊土"
+    ]
+  },
+  {
+    "code": "day_master_ji_summary",
+    "category": "日主",
+    "title": "己土日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "己"
+    },
+    "text": "己为阴土，如田园之土：务实细致、滋养包容、适应力强；喜火暖水润，忌木盛克土。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "己土"
+    ]
+  },
+  {
+    "code": "day_master_geng_summary",
+    "category": "日主",
+    "title": "庚金日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "庚"
+    },
+    "text": "庚为阳金，如刀剑矿石：刚健果决、重义气、执行力强；喜丁火煅炼、水清淘洗，忌土厚埋金。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "庚金"
+    ]
+  },
+  {
+    "code": "day_master_xin_summary",
+    "category": "日主",
+    "title": "辛金日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "辛"
+    },
+    "text": "辛为阴金，如珠玉首饰：精致敏感、重品质与体面，审美佳；喜壬水淘洗，忌土多埋金。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "辛金"
+    ]
+  },
+  {
+    "code": "day_master_ren_summary",
+    "category": "日主",
+    "title": "壬水日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "壬"
+    },
+    "text": "壬为阳水，如江河大海：聪明大气、格局开阔、善于流动变通；喜金水源源，忌土重塞流。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "壬水"
+    ]
+  },
+  {
+    "code": "day_master_gui_summary",
+    "category": "日主",
+    "title": "癸水日主速览",
+    "condition": {
+      "fact": "day_stem",
+      "op": "eq",
+      "value": "癸"
+    },
+    "text": "癸为阴水，如雨露泉水：细腻敏锐、善于观察与渗透，重内在世界；喜金生水助，忌土燥水涸。",
+    "source": "传统日主取象整理",
+    "source_type": "compiled",
+    "priority": 80,
+    "tags": [
+      "日主",
+      "癸水"
+    ]
+  },
+  {
+    "code": "ten_god_bijian",
+    "category": "十神",
+    "title": "比肩透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "比肩"
+    },
+    "text": "比肩透干，主自主性强、重朋友与同辈，凡事亲力亲为；与日主同气，旺时宜防固执与争竞。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "比肩"
+    ]
+  },
+  {
+    "code": "ten_god_jiecai",
+    "category": "十神",
+    "title": "劫财透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "劫财"
+    },
+    "text": "劫财透干，主行动力与社交力强、敢于争取；亦主合作与竞争并存，理财上宜防冲动破耗。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "劫财"
+    ]
+  },
+  {
+    "code": "ten_god_shishen",
+    "category": "十神",
+    "title": "食神透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "食神"
+    },
+    "text": "食神透干，主性情温和、有才艺与表达力，重享受与口福；利于创作、疗愈与稳健积累。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "食神"
+    ]
+  },
+  {
+    "code": "ten_god_shangguan",
+    "category": "十神",
+    "title": "伤官透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "伤官"
+    },
+    "text": "伤官透干，主聪明敏锐、创意与表现欲强，不喜拘束；宜注意言辞锋芒与规则冲突。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "伤官"
+    ]
+  },
+  {
+    "code": "ten_god_piancai",
+    "category": "十神",
+    "title": "偏财透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "偏财"
+    },
+    "text": "偏财透干，主灵活务实、善把握机会，人际圆融；财务上宜防大起大落。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "偏财"
+    ]
+  },
+  {
+    "code": "ten_god_zhengcai",
+    "category": "十神",
+    "title": "正财透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "正财"
+    },
+    "text": "正财透干，主务实、重秩序与责任，重视稳定收入；做事稳扎稳打，宜防过于保守。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "正财"
+    ]
+  },
+  {
+    "code": "ten_god_qisha",
+    "category": "十神",
+    "title": "七杀透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "七杀"
+    },
+    "text": "七杀透干，主魄力、执行力与压力并存，遇事果决；有印食制化则更易成事。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "七杀"
+    ]
+  },
+  {
+    "code": "ten_god_zhengguan",
+    "category": "十神",
+    "title": "正官透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "正官"
+    },
+    "text": "正官透干，主重规则、名誉与责任感，处事端正；宜防自我要求过高、压力内耗。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "正官"
+    ]
+  },
+  {
+    "code": "ten_god_pianyin",
+    "category": "十神",
+    "title": "偏印透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "偏印"
+    },
+    "text": "偏印透干，主思虑深、直觉敏锐，偏好专精与玄思；宜防多疑与孤独感。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "偏印"
+    ]
+  },
+  {
+    "code": "ten_god_zhengyin",
+    "category": "十神",
+    "title": "正印透干",
+    "condition": {
+      "fact": "ten_gods_visible",
+      "op": "contains",
+      "value": "正印"
+    },
+    "text": "正印透干，主仁厚、重学习与家荫，有包容力；宜防依赖与行动迟缓。",
+    "source": "传统十神取象整理",
+    "source_type": "compiled",
+    "priority": 70,
+    "tags": [
+      "十神",
+      "正印"
+    ]
+  },
+  {
+    "code": "shensha_tianyi",
+    "category": "神煞",
+    "title": "天乙贵人",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "天乙贵人"
+    },
+    "text": "命中带天乙贵人，主遇事多助、逢凶化吉，贵人缘较好，利于人际与合作。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "贵人"
+    ]
+  },
+  {
+    "code": "shensha_wenchang",
+    "category": "神煞",
+    "title": "文昌贵人",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "文昌贵人"
+    },
+    "text": "带文昌贵人，主聪明好学、文思与表达力佳，利于读书、考试与文书创作。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "学业"
+    ]
+  },
+  {
+    "code": "shensha_yima",
+    "category": "神煞",
+    "title": "驿马",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "驿马"
+    },
+    "text": "带驿马，主好动、多迁移与出行，适合变化中求发展，也主奔波劳碌。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "迁移"
+    ]
+  },
+  {
+    "code": "shensha_taohua",
+    "category": "神煞",
+    "title": "桃花",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "桃花"
+    },
+    "text": "带桃花，主人缘与异性缘佳、审美与表现力强；宜注意情感边界与关系经营。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "感情"
+    ]
+  },
+  {
+    "code": "shensha_huagai",
+    "category": "神煞",
+    "title": "华盖",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "华盖"
+    },
+    "text": "带华盖，主性情清高、喜哲思与艺术宗教，独立思考强，亦易有疏离感。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "心性"
+    ]
+  },
+  {
+    "code": "shensha_jiangxing",
+    "category": "神煞",
+    "title": "将星",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "将星"
+    },
+    "text": "带将星，主有组织统御之才，临事有主见，宜在团队中承担统筹角色。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "事业"
+    ]
+  },
+  {
+    "code": "shensha_yangren",
+    "category": "神煞",
+    "title": "羊刃",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "羊刃"
+    },
+    "text": "带羊刃，主气势刚强、作事果断，行动力足；宜戒刚愎与急躁，注意意外之伤。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "性格"
+    ]
+  },
+  {
+    "code": "shensha_lushen",
+    "category": "神煞",
+    "title": "禄神",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "禄神"
+    },
+    "text": "带禄神，主自立自足、重视实务与生活保障，勤劳可得稳定福禄。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "财禄"
+    ]
+  },
+  {
+    "code": "shensha_tiande",
+    "category": "神煞",
+    "title": "天德贵人",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "天德贵人"
+    },
+    "text": "带天德，主心性仁厚、逢难多有化解，易得长辈与环境助力。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "贵人"
+    ]
+  },
+  {
+    "code": "shensha_yuede",
+    "category": "神煞",
+    "title": "月德贵人",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "月德贵人"
+    },
+    "text": "带月德，主性情宽和、积善得助，遇事较能逢凶化吉。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "贵人"
+    ]
+  },
+  {
+    "code": "shensha_guchen",
+    "category": "神煞",
+    "title": "孤辰",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "孤辰"
+    },
+    "text": "带孤辰，主独立性强、好静，内心易有独处感，宜多经营亲密关系。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "感情"
+    ]
+  },
+  {
+    "code": "shensha_guasu",
+    "category": "神煞",
+    "title": "寡宿",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "寡宿"
+    },
+    "text": "带寡宿，主情感内敛、思虑偏独，宜多沟通与表达，避免自我封闭。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "感情"
+    ]
+  },
+  {
+    "code": "shensha_kuigang",
+    "category": "神煞",
+    "title": "魁罡",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "魁罡"
+    },
+    "text": "日柱魁罡，主性格刚毅、聪明果断，有领导气魄；宜防过刚与压力自伤。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "性格"
+    ]
+  },
+  {
+    "code": "shensha_jinyu",
+    "category": "神煞",
+    "title": "金舆",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "金舆"
+    },
+    "text": "带金舆，主生活条件与物质运较佳，易得配偶或家庭助力，讲究体面与舒适。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "福禄"
+    ]
+  },
+  {
+    "code": "shensha_taiji",
+    "category": "神煞",
+    "title": "太极贵人",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "太极贵人"
+    },
+    "text": "带太极贵人，主好学深思、对玄学哲思与神秘事物有兴趣，悟性较好。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "悟性"
+    ]
+  },
+  {
+    "code": "shensha_hongluan",
+    "category": "神煞",
+    "title": "红鸾",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "红鸾"
+    },
+    "text": "带红鸾，主感情与喜庆之事较活跃，人缘佳，利于婚恋与社交。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "感情"
+    ]
+  },
+  {
+    "code": "shensha_tianxi",
+    "category": "神煞",
+    "title": "天喜",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "天喜"
+    },
+    "text": "带天喜，主性情喜乐、人缘和顺，多喜庆与助缘，宜以和待人。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "喜庆"
+    ]
+  },
+  {
+    "code": "shensha_tianyi_doctor",
+    "category": "神煞",
+    "title": "天医",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "天医"
+    },
+    "text": "带天医，主与医药、养生、疗愈有缘，重视身心健康，遇病易得良医。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "健康"
+    ]
+  },
+  {
+    "code": "shensha_jiesha",
+    "category": "神煞",
+    "title": "劫煞",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "劫煞"
+    },
+    "text": "带劫煞，主行动迅疾、敢于突破，亦提示易遇突发变动或财物损失，宜有备无患。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "变动"
+    ]
+  },
+  {
+    "code": "shensha_xunkong",
+    "category": "神煞",
+    "title": "空亡（旬空）",
+    "condition": {
+      "fact": "shensha",
+      "op": "contains",
+      "value": "空亡"
+    },
+    "text": "命局见空亡，所落宫位代表的事项易有落空、反复或期望落差；宜务实看待、留有余地，不宜一概作凶论。",
+    "source": "传统神煞整理",
+    "source_type": "compiled",
+    "priority": 60,
+    "tags": [
+      "神煞",
+      "旬空"
+    ]
+  },
+  {
+    "code": "missing_wood",
+    "category": "五行",
+    "title": "五行缺木",
+    "condition": {
+      "fact": "missing_elements",
+      "op": "contains",
+      "value": "木"
+    },
+    "text": "五行缺木：木主生发、条达与规划力；可多接触绿色、东方、木属性行业与规律作息作象征性补益（传统文化参考）。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "五行",
+      "缺木"
+    ]
+  },
+  {
+    "code": "missing_fire",
+    "category": "五行",
+    "title": "五行缺火",
+    "condition": {
+      "fact": "missing_elements",
+      "op": "contains",
+      "value": "火"
+    },
+    "text": "五行缺火：火主热情、表达与行动力；可多接触红色、南方、光照与运动等作象征性补益（传统文化参考）。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "五行",
+      "缺火"
+    ]
+  },
+  {
+    "code": "missing_earth",
+    "category": "五行",
+    "title": "五行缺土",
+    "condition": {
+      "fact": "missing_elements",
+      "op": "contains",
+      "value": "土"
+    },
+    "text": "五行缺土：土主承载、信用与稳定；可通过规律作息、脾胃养护与踏实积累来加强（传统文化参考）。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "五行",
+      "缺土"
+    ]
+  },
+  {
+    "code": "missing_metal",
+    "category": "五行",
+    "title": "五行缺金",
+    "condition": {
+      "fact": "missing_elements",
+      "op": "contains",
+      "value": "金"
+    },
+    "text": "五行缺金：金主决断、规则与收敛；宜培养条理、边界感与执行纪律（传统文化参考）。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "五行",
+      "缺金"
+    ]
+  },
+  {
+    "code": "missing_water",
+    "category": "五行",
+    "title": "五行缺水",
+    "condition": {
+      "fact": "missing_elements",
+      "op": "contains",
+      "value": "水"
+    },
+    "text": "五行缺水：水主智慧、流动与沟通；宜多学习、阅读、旅行与保持弹性（传统文化参考）。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "五行",
+      "缺水"
+    ]
+  },
+  {
+    "code": "dominant_wood",
+    "category": "五行",
+    "title": "木偏旺",
+    "condition": {
+      "fact": "dominant_element",
+      "op": "eq",
+      "value": "木"
+    },
+    "text": "木偏旺：想法多、进取心强，宜防固执与劳心；喜金修剪、火泄秀，适当收敛锋芒。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 45,
+    "tags": [
+      "五行",
+      "木旺"
+    ]
+  },
+  {
+    "code": "dominant_fire",
+    "category": "五行",
+    "title": "火偏旺",
+    "condition": {
+      "fact": "dominant_element",
+      "op": "eq",
+      "value": "火"
+    },
+    "text": "火偏旺：热情外向、行动力强，宜防急躁与过度消耗；喜水调济、土泄火气，注意静养。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 45,
+    "tags": [
+      "五行",
+      "火旺"
+    ]
+  },
+  {
+    "code": "dominant_earth",
+    "category": "五行",
+    "title": "土偏旺",
+    "condition": {
+      "fact": "dominant_element",
+      "op": "eq",
+      "value": "土"
+    },
+    "text": "土偏旺：稳重保守、承载力强，宜防固执迟缓；喜木疏土、水润土，保持灵活。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 45,
+    "tags": [
+      "五行",
+      "土旺"
+    ]
+  },
+  {
+    "code": "dominant_metal",
+    "category": "五行",
+    "title": "金偏旺",
+    "condition": {
+      "fact": "dominant_element",
+      "op": "eq",
+      "value": "金"
+    },
+    "text": "金偏旺：原则性强、果决锐利，宜防苛求与锋芒太露；喜火炼金、水泄金气，注意柔和沟通。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 45,
+    "tags": [
+      "五行",
+      "金旺"
+    ]
+  },
+  {
+    "code": "dominant_water",
+    "category": "五行",
+    "title": "水偏旺",
+    "condition": {
+      "fact": "dominant_element",
+      "op": "eq",
+      "value": "水"
+    },
+    "text": "水偏旺：聪明多变、思维活跃，宜防多虑与冲动；喜土制水、木泄水，注重落地执行。",
+    "source": "传统五行取象整理",
+    "source_type": "compiled",
+    "priority": 45,
+    "tags": [
+      "五行",
+      "水旺"
+    ]
+  },
+  {
+    "code": "strength_strong",
+    "category": "旺衰",
+    "title": "日主偏旺",
+    "condition": {
+      "fact": "day_master_strength",
+      "op": "eq",
+      "value": "偏旺"
+    },
+    "text": "日主偏旺：自我能量较足，喜食伤泄秀、财星耗身或官杀制衡；具体仍需结合格局与调候。",
+    "source": "排盘引擎粗评（非格局用神）",
+    "source_type": "compiled",
+    "priority": 40,
+    "tags": [
+      "旺衰",
+      "偏旺"
+    ]
+  },
+  {
+    "code": "strength_balanced",
+    "category": "旺衰",
+    "title": "日主中和",
+    "condition": {
+      "fact": "day_master_strength",
+      "op": "eq",
+      "value": "中和"
+    },
+    "text": "日主中和：五行较趋平衡，行运喜忌相对灵活，顺势而为、保持平衡即可。",
+    "source": "排盘引擎粗评（非格局用神）",
+    "source_type": "compiled",
+    "priority": 40,
+    "tags": [
+      "旺衰",
+      "中和"
+    ]
+  },
+  {
+    "code": "strength_weak",
+    "category": "旺衰",
+    "title": "日主偏弱",
+    "condition": {
+      "fact": "day_master_strength",
+      "op": "eq",
+      "value": "偏弱"
+    },
+    "text": "日主偏弱：喜印星生扶、比劫帮身；忌财官食伤过重，宜借贵人与合作稳步积累。",
+    "source": "排盘引擎粗评（非格局用神）",
+    "source_type": "compiled",
+    "priority": 40,
+    "tags": [
+      "旺衰",
+      "偏弱"
+    ]
+  },
+  {
+    "code": "relation_stem_combine",
+    "category": "关系",
+    "title": "天干五合",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "天干五合"
+    },
+    "text": "天干见五合，主人际牵连、合作与情义；合化能否成立，需看化神是否得令。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "天干五合"
+    ]
+  },
+  {
+    "code": "relation_stem_clash",
+    "category": "关系",
+    "title": "天干相冲",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "天干相冲"
+    },
+    "text": "天干见相冲，主观念或人际上的直接对撞，相关十神所主事项易有波动。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "天干相冲"
+    ]
+  },
+  {
+    "code": "relation_branch_liuhe",
+    "category": "关系",
+    "title": "地支六合",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "地支六合"
+    },
+    "text": "地支见六合，主关系协调、易有结合与互助，也主牵绊。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "六合"
+    ]
+  },
+  {
+    "code": "relation_branch_liuchong",
+    "category": "关系",
+    "title": "地支六冲",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "地支六冲"
+    },
+    "text": "地支见六冲，主变动、迁移或关系张力，冲位所主宫位事项易有起伏。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "六冲"
+    ]
+  },
+  {
+    "code": "relation_branch_liuhai",
+    "category": "关系",
+    "title": "地支六害",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "地支六害"
+    },
+    "text": "地支见六害，主暗中消耗、误解或人际摩擦，宜多沟通与设边界。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "六害"
+    ]
+  },
+  {
+    "code": "relation_sanhe",
+    "category": "关系",
+    "title": "三合局",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "三合"
+    },
+    "text": "地支三合局，该五行力量集中，相关十神所主事项表现明显。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "三合"
+    ]
+  },
+  {
+    "code": "relation_sanhui",
+    "category": "关系",
+    "title": "三会方",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "三会"
+    },
+    "text": "地支三会方，该五行气势成方，相关领域能量集中。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "三会"
+    ]
+  },
+  {
+    "code": "relation_sanxing",
+    "category": "关系",
+    "title": "三刑",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "三刑"
+    },
+    "text": "地支见三刑，主压力、摩擦与刑克，宜守规则、慎处理关系与健康。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "三刑"
+    ]
+  },
+  {
+    "code": "relation_xiangxing",
+    "category": "关系",
+    "title": "相刑",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "相刑"
+    },
+    "text": "地支见相刑，主关系摩擦与内在张力，宜以柔化刚。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "相刑"
+    ]
+  },
+  {
+    "code": "relation_zixing",
+    "category": "关系",
+    "title": "自刑",
+    "condition": {
+      "fact": "relations",
+      "op": "contains",
+      "value": "自刑"
+    },
+    "text": "地支见自刑，主自我纠结、内耗或反复，宜调整心态与节奏。",
+    "source": "传统刑冲合害整理",
+    "source_type": "compiled",
+    "priority": 50,
+    "tags": [
+      "关系",
+      "自刑"
+    ]
+  },
+  {
+    "code": "day_branch_bijian",
+    "category": "日支",
+    "title": "日支藏比肩",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "比肩"
+    },
+    "text": "日支（夫妻宫）藏比肩，伴侣多为同辈型、独立自主，重平等相处，也主各有主见。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "比肩"
+    ]
+  },
+  {
+    "code": "day_branch_jiecai",
+    "category": "日支",
+    "title": "日支藏劫财",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "劫财"
+    },
+    "text": "日支藏劫财，感情中重朋友与自由，伴侣个性鲜明，关系宜防竞争与财务分歧。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "劫财"
+    ]
+  },
+  {
+    "code": "day_branch_shishen",
+    "category": "日支",
+    "title": "日支藏食神",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "食神"
+    },
+    "text": "日支藏食神，配偶多温和有生活情趣，相处重享受与包容，家庭氛围偏轻松。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "食神"
+    ]
+  },
+  {
+    "code": "day_branch_shangguan",
+    "category": "日支",
+    "title": "日支藏伤官",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "伤官"
+    },
+    "text": "日支藏伤官，伴侣聪明有表现力，感情重感觉与表达，宜注意言辞与情绪边界。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "伤官"
+    ]
+  },
+  {
+    "code": "day_branch_piancai",
+    "category": "日支",
+    "title": "日支藏偏财",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "偏财"
+    },
+    "text": "日支藏偏财，伴侣灵活务实、社交面广，关系重实际与空间，宜建立财务共识。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "偏财"
+    ]
+  },
+  {
+    "code": "day_branch_zhengcai",
+    "category": "日支",
+    "title": "日支藏正财",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "正财"
+    },
+    "text": "日支藏正财，伴侣务实顾家、重责任与秩序，婚姻观较稳定，宜共同规划生活。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "正财"
+    ]
+  },
+  {
+    "code": "day_branch_qisha",
+    "category": "日支",
+    "title": "日支藏七杀",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "七杀"
+    },
+    "text": "日支藏七杀，伴侣个性强、有魄力，关系张力与吸引力并存，宜以沟通化解压力。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "七杀"
+    ]
+  },
+  {
+    "code": "day_branch_zhengguan",
+    "category": "日支",
+    "title": "日支藏正官",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "正官"
+    },
+    "text": "日支藏正官，伴侣重规则与责任，婚姻观较传统，关系稳定但宜防过度要求。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "正官"
+    ]
+  },
+  {
+    "code": "day_branch_pianyin",
+    "category": "日支",
+    "title": "日支藏偏印",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "偏印"
+    },
+    "text": "日支藏偏印，伴侣思想独立、重精神世界，相处需尊重彼此空间与节奏。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "偏印"
+    ]
+  },
+  {
+    "code": "day_branch_zhengyin",
+    "category": "日支",
+    "title": "日支藏正印",
+    "condition": {
+      "fact": "day_branch_ten_gods",
+      "op": "contains",
+      "value": "正印"
+    },
+    "text": "日支藏正印，伴侣有包容心、重照顾与家庭，关系多庇护感，宜防依赖与懒散。",
+    "source": "婚姻宫十神取象整理",
+    "source_type": "compiled",
+    "priority": 65,
+    "tags": [
+      "日支",
+      "婚姻宫",
+      "正印"
+    ]
+  },
+  {
+    "code": "pattern_zhengguan",
+    "category": "格局",
+    "title": "正官格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "正官格"
+    },
+    "text": "正官格（参考）：月令正官当令，重规则、名分与责任，处事端正；喜财生官、印护身，忌伤官见官与刑冲月令。具体须结合格局成败与用神。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "正官格"
+    ]
+  },
+  {
+    "code": "pattern_qisha",
+    "category": "格局",
+    "title": "七杀格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "七杀格"
+    },
+    "text": "七杀格（参考）：月令七杀当令，主魄力、压力与竞争，遇事果决；喜食神制杀或印星化杀，忌杀重无制、身弱受克。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "七杀格"
+    ]
+  },
+  {
+    "code": "pattern_zhengcai",
+    "category": "格局",
+    "title": "正财格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "正财格"
+    },
+    "text": "正财格（参考）：月令正财当令，务实、重积累与责任，重视稳定；喜身强任财与食伤生财，忌比劫夺财。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "正财格"
+    ]
+  },
+  {
+    "code": "pattern_piancai",
+    "category": "格局",
+    "title": "偏财格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "偏财格"
+    },
+    "text": "偏财格（参考）：月令偏财当令，灵活务实、善把握机会，人际圆融；喜身强与食伤生财，忌比劫分财、财多身弱。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "偏财格"
+    ]
+  },
+  {
+    "code": "pattern_zhengyin",
+    "category": "格局",
+    "title": "正印格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "正印格"
+    },
+    "text": "正印格（参考）：月令正印当令，重学识、仁厚与名誉，有包容力；喜官杀生印，忌财星坏印与印重身滞。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "正印格"
+    ]
+  },
+  {
+    "code": "pattern_pianyin",
+    "category": "格局",
+    "title": "偏印格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "偏印格"
+    },
+    "text": "偏印格（参考）：月令偏印当令，思虑深、专精与直觉强，偏好独特领域；喜财星制枭或食伤泄秀，忌枭神夺食。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "偏印格"
+    ]
+  },
+  {
+    "code": "pattern_shishen",
+    "category": "格局",
+    "title": "食神格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "食神格"
+    },
+    "text": "食神格（参考）：月令食神当令，温和有才艺、重生活质量与表达；喜身强与财星相生，忌枭神夺食与食神过泄。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "食神格"
+    ]
+  },
+  {
+    "code": "pattern_shangguan",
+    "category": "格局",
+    "title": "伤官格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "伤官格"
+    },
+    "text": "伤官格（参考）：月令伤官当令，聪明敏锐、创意与表现欲强，不喜拘束；喜配印或生财，忌伤官见官与身弱泄重。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "伤官格"
+    ]
+  },
+  {
+    "code": "pattern_jianlu",
+    "category": "格局",
+    "title": "建禄格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "建禄格"
+    },
+    "text": "建禄格（参考）：月令为日主禄地，自立自强、重实务与生活保障；喜财官食伤发挥，忌比劫过旺无制。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "建禄格"
+    ]
+  },
+  {
+    "code": "pattern_yangren",
+    "category": "格局",
+    "title": "羊刃格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "羊刃格"
+    },
+    "text": "羊刃格（参考）：月令为阳干刃地，气势刚强、行事果断；喜官杀制刃，忌刃旺无制与刑冲。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "羊刃格"
+    ]
+  },
+  {
+    "code": "pattern_yuejie",
+    "category": "格局",
+    "title": "月劫格",
+    "condition": {
+      "fact": "pattern",
+      "op": "eq",
+      "value": "月劫格"
+    },
+    "text": "月劫格（参考）：月令为劫财之地，重同辈与竞争、行动力强；喜官杀制劫、食伤泄秀，忌比劫争财。",
+    "source": "传统子平格局取法整理",
+    "source_type": "compiled",
+    "priority": 85,
+    "tags": [
+      "格局",
+      "月劫格"
+    ]
+  },
+  {
+    "code": "yongshen_wood",
+    "category": "用神",
+    "title": "喜用参考：木",
+    "condition": {
+      "fact": "favorable_elements",
+      "op": "contains",
+      "value": "木"
+    },
+    "text": "命局喜用参考含木：木主生发、条达与规划；可在环境、作息与心态上适当借木之象助流通（需结合格局与调候综合判断）。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 48,
+    "tags": [
+      "用神",
+      "木"
+    ]
+  },
+  {
+    "code": "yongshen_fire",
+    "category": "用神",
+    "title": "喜用参考：火",
+    "condition": {
+      "fact": "favorable_elements",
+      "op": "contains",
+      "value": "火"
+    },
+    "text": "命局喜用参考含火：火主温热、表达与行动；可在环境、作息与心态上适当借火之象助流通（需结合格局与调候综合判断）。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 48,
+    "tags": [
+      "用神",
+      "火"
+    ]
+  },
+  {
+    "code": "yongshen_earth",
+    "category": "用神",
+    "title": "喜用参考：土",
+    "condition": {
+      "fact": "favorable_elements",
+      "op": "contains",
+      "value": "土"
+    },
+    "text": "命局喜用参考含土：土主承载、信用与稳定；可在环境、作息与心态上适当借土之象助流通（需结合格局与调候综合判断）。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 48,
+    "tags": [
+      "用神",
+      "土"
+    ]
+  },
+  {
+    "code": "yongshen_metal",
+    "category": "用神",
+    "title": "喜用参考：金",
+    "condition": {
+      "fact": "favorable_elements",
+      "op": "contains",
+      "value": "金"
+    },
+    "text": "命局喜用参考含金：金主决断、规则与收敛；可在环境、作息与心态上适当借金之象助流通（需结合格局与调候综合判断）。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 48,
+    "tags": [
+      "用神",
+      "金"
+    ]
+  },
+  {
+    "code": "yongshen_water",
+    "category": "用神",
+    "title": "喜用参考：水",
+    "condition": {
+      "fact": "favorable_elements",
+      "op": "contains",
+      "value": "水"
+    },
+    "text": "命局喜用参考含水：水主智慧、流动与沟通；可在环境、作息与心态上适当借水之象助流通（需结合格局与调候综合判断）。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 48,
+    "tags": [
+      "用神",
+      "水"
+    ]
+  },
+  {
+    "code": "tiaohou_fire",
+    "category": "调候",
+    "title": "调候参考：冬喜火暖",
+    "condition": {
+      "fact": "tiaohou_element",
+      "op": "eq",
+      "value": "火"
+    },
+    "text": "调候参考：生于冬月，寒湿偏重，大方向喜火暖局；具体以全局寒暖燥湿与用神配合为准。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 46,
+    "tags": [
+      "调候",
+      "火"
+    ]
+  },
+  {
+    "code": "tiaohou_water",
+    "category": "调候",
+    "title": "调候参考：夏喜水润",
+    "condition": {
+      "fact": "tiaohou_element",
+      "op": "eq",
+      "value": "水"
+    },
+    "text": "调候参考：生于夏月，燥热偏重，大方向喜水润局；具体以全局寒暖燥湿与用神配合为准。",
+    "source": "喜用神启发式规则整理",
+    "source_type": "compiled",
+    "priority": 46,
+    "tags": [
+      "调候",
+      "水"
+    ]
+  },
+  {
+    "code": "day_life_stage_changsheng",
+    "category": "十二长生",
+    "title": "日坐长生",
+    "condition": {
+      "fact": "day_life_stage",
+      "op": "eq",
+      "value": "长生"
+    },
+    "text": "日主坐长生，主生机与学习力较强，遇事多能得助，宜持续积累与修养。",
+    "source": "传统十二长生取象整理",
+    "source_type": "compiled",
+    "priority": 55,
+    "tags": [
+      "十二长生",
+      "长生"
+    ]
+  },
+  {
+    "code": "day_life_stage_diwang",
+    "category": "十二长生",
+    "title": "日坐帝旺",
+    "condition": {
+      "fact": "day_life_stage",
+      "op": "eq",
+      "value": "帝旺"
+    },
+    "text": "日主坐帝旺，主自我能量足、意志强，行动力强；宜防过刚、独断与过度消耗。",
+    "source": "传统十二长生取象整理",
+    "source_type": "compiled",
+    "priority": 55,
+    "tags": [
+      "十二长生",
+      "帝旺"
+    ]
+  },
+  {
+    "code": "day_life_stage_mu",
+    "category": "十二长生",
+    "title": "日坐墓",
+    "condition": {
+      "fact": "day_life_stage",
+      "op": "eq",
+      "value": "墓"
+    },
+    "text": "日主坐墓库，主内敛、重收藏与资源整合；宜防思虑过重、保守或拖延。",
+    "source": "传统十二长生取象整理",
+    "source_type": "compiled",
+    "priority": 55,
+    "tags": [
+      "十二长生",
+      "墓"
+    ]
+  },
+  {
+    "code": "day_life_stage_jue",
+    "category": "十二长生",
+    "title": "日坐绝",
+    "condition": {
+      "fact": "day_life_stage",
+      "op": "eq",
+      "value": "绝"
+    },
+    "text": "日主坐绝地，主环境变动或压力感较强；宜借贵人、学习与长期规划转圜。",
+    "source": "传统十二长生取象整理",
+    "source_type": "compiled",
+    "priority": 55,
+    "tags": [
+      "十二长生",
+      "绝"
+    ]
+  }
+]

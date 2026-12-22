@@ -1,0 +1,3 @@
+[env]
+RUST_FONTCONFIG_DLOPEN = "1"
+LIBRARY_PATH = { value = ".cargo/lib", relative = true }

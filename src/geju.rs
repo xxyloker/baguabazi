@@ -1,0 +1,253 @@
+//! 格局与喜用神参考（启发式，非唯一流派结论）。
+//!
+//! - 取格：采用“月令本气法”，即取月支本气藏干与日主的十神关系定格局；
+//!   比肩取建禄格，劫财按是否阳干羊刃取羊刃格 / 月劫格。
+//! - 喜用：结合日主旺衰粗评与月令调候大方向推导五行喜忌，仅供初筛参考，
+//!   不等同于完整格局成败、调候与行运分析。
+
+use crate::ganzhi::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PatternInfo {
+    /// 格局名，如“正官格”“建禄格”。
+    pub name: String,
+    /// 月令本气对应的十神。
+    pub ten_god: String,
+    pub month_branch: String,
+    pub main_hidden_stem: String,
+    /// 月令本气是否透干（不计日干本身）。
+    pub transparent: bool,
+    pub basis: String,
+    pub method: String,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct YongshenInfo {
+    /// 喜用五行（有序，首项为主用候选）。
+    pub favorable_elements: Vec<String>,
+    /// 忌神五行。
+    pub unfavorable_elements: Vec<String>,
+    /// 主用五行候选；中和无调候时为空。
+    pub primary_element: Option<String>,
+    /// 调候大方向（冬喜火、夏喜水），其余季节为空。
+    pub tiaohou_element: Option<String>,
+    pub reasoning: String,
+    pub note: String,
+}
+
+fn is_yang_ren_branch(stem: Stem, branch: Branch) -> bool {
+    matches!(
+        (stem.0, branch.0),
+        (0, 3) | (2, 6) | (4, 6) | (6, 9) | (8, 0)
+    )
+}
+
+/// 月令本气法取格。
+pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
+    let day_stem = gzs[2].stem;
+    let month_branch = gzs[1].branch;
+    let hidden = hidden_stems(month_branch);
+    let main = hidden.first().copied().unwrap_or(HiddenStem {
+        stem: Stem(0),
+        weight: 100,
+        role: "本气",
+    });
+    let god = ten_god(day_stem, main.stem);
+
+    let name = match god {
+        TenGod::ZhengGuan => "正官格",
+        TenGod::QiSha => "七杀格",
+        TenGod::ZhengCai => "正财格",
+        TenGod::PianCai => "偏财格",
+        TenGod::ZhengYin => "正印格",
+        TenGod::PianYin => "偏印格",
+        TenGod::ShiShen => "食神格",
+        TenGod::ShangGuan => "伤官格",
+        TenGod::BiJian => "建禄格",
+        TenGod::JieCai => {
+            if is_yang_ren_branch(day_stem, month_branch) {
+                "羊刃格"
+            } else {
+                "月劫格"
+            }
+        }
+    };
+
+    // 本气是否透干：只看年、月、时干，日干本身不算“透”。
+    let transparent = gzs
+        .iter()
+        .enumerate()
+        .any(|(i, gz)| i != 2 && gz.stem == main.stem);
+
+    let basis = format!(
+        "月令{}本气藏{}，为日主{}；{}",
+        month_branch,
+        main.stem,
+        god.name(),
+        if transparent {
+            "本气透干"
+        } else {
+            "本气不透干"
+        }
+    );
+
+    PatternInfo {
+        name: name.to_string(),
+        ten_god: god.name().to_string(),
+        month_branch: month_branch.name().to_string(),
+        main_hidden_stem: main.stem.name().to_string(),
+        transparent,
+        basis,
+        method: "月令本气法（参考）".to_string(),
+        note: "格局取法有本气、透干、月令分日等不同流派；此处仅取月令本气，供初步参考。"
+            .to_string(),
+    }
+}
+
+/// 结合旺衰粗评与调候大方向给出喜用神参考。
+pub fn compute_yongshen(day_stem: Stem, strength_label: &str, season: &str) -> YongshenInfo {
+    let day_wx = day_stem.wuxing();
+    let tiaohou = match season {
+        "冬" => Some(WuXing::Fire),
+        "夏" => Some(WuXing::Water),
+        _ => None,
+    };
+
+    let (favorable, unfavorable, reasoning) = match strength_label {
+        "偏弱" => {
+            let yin = day_wx.generated_by();
+            let bi_jie = day_wx;
+            let shi_shang = day_wx.generated();
+            let cai = day_wx.controlled();
+            let guan_sha = day_wx.controller();
+            (
+                vec![yin, bi_jie],
+                vec![shi_shang, cai, guan_sha],
+                format!(
+                    "日主{}（{}{}）旺衰粗评偏弱：喜印星（{}）生扶、比劫（{}）帮身；忌食伤（{}）泄气、财星（{}）耗身、官杀（{}）克身。",
+                    day_stem.name(),
+                    day_stem.yin_yang().name(),
+                    day_wx.name(),
+                    yin.name(),
+                    bi_jie.name(),
+                    shi_shang.name(),
+                    cai.name(),
+                    guan_sha.name()
+                ),
+            )
+        }
+        "偏旺" => {
+            let yin = day_wx.generated_by();
+            let bi_jie = day_wx;
+            let shi_shang = day_wx.generated();
+            let cai = day_wx.controlled();
+            let guan_sha = day_wx.controller();
+            (
+                vec![shi_shang, cai, guan_sha],
+                vec![yin, bi_jie],
+                format!(
+                    "日主{}（{}{}）旺衰粗评偏旺：喜食伤（{}）泄秀、财星（{}）耗身、官杀（{}）制衡；忌印星（{}）生扶、比劫（{}）助旺。",
+                    day_stem.name(),
+                    day_stem.yin_yang().name(),
+                    day_wx.name(),
+                    shi_shang.name(),
+                    cai.name(),
+                    guan_sha.name(),
+                    yin.name(),
+                    bi_jie.name()
+                ),
+            )
+        }
+        _ => (
+            vec![],
+            vec![],
+            "日主旺衰粗评中和，五行较趋平衡；不强行指定喜忌，宜结合调候与行运灵活取舍。"
+                .to_string(),
+        ),
+    };
+
+    let favorable_elements: Vec<String> = favorable.iter().map(|w| w.name().to_string()).collect();
+    let unfavorable_elements: Vec<String> =
+        unfavorable.iter().map(|w| w.name().to_string()).collect();
+
+    let primary_element = if !favorable.is_empty() {
+        favorable.first().map(|w| w.name().to_string())
+    } else {
+        tiaohou.map(|w| w.name().to_string())
+    };
+
+    YongshenInfo {
+        favorable_elements,
+        unfavorable_elements,
+        primary_element,
+        tiaohou_element: tiaohou.map(|w| w.name().to_string()),
+        reasoning,
+        note: "喜用神为启发式参考：按旺衰粗评与调候大方向推导，未做透干、有力无力、格局成败的精细取舍；不同流派结论可能不同。"
+            .to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gz(name: &str) -> GanZhi {
+        GanZhi::from_name(name).unwrap()
+    }
+
+    #[test]
+    fn pattern_zhengcai() {
+        // 戊午日，月令子本气癸为正财
+        let gzs = [gz("己卯"), gz("丙子"), gz("戊午"), gz("壬子")];
+        let pattern = determine_pattern(&gzs);
+        assert_eq!(pattern.name, "正财格");
+        assert_eq!(pattern.ten_god, "正财");
+        assert_eq!(pattern.main_hidden_stem, "癸");
+        assert!(!pattern.transparent);
+    }
+
+    #[test]
+    fn pattern_jianlu_and_zhengguan() {
+        // 甲日寅月，建禄格
+        let gzs = [gz("甲辰"), gz("丙寅"), gz("甲辰"), gz("庚午")];
+        assert_eq!(determine_pattern(&gzs).name, "建禄格");
+
+        // 甲日酉月，酉藏辛为正官 → 正官格
+        let gzs2 = [gz("甲子"), gz("癸酉"), gz("甲子"), gz("庚午")];
+        let pattern = determine_pattern(&gzs2);
+        assert_eq!(pattern.name, "正官格");
+        assert_eq!(pattern.main_hidden_stem, "辛");
+    }
+
+    #[test]
+    fn pattern_yangren_and_yuejie() {
+        // 丙日午月，午藏丁为己身劫财，且午为丙之羊刃
+        let gzs = [gz("甲午"), gz("庚午"), gz("丙午"), gz("甲午")];
+        assert_eq!(determine_pattern(&gzs).name, "羊刃格");
+
+        // 乙日寅月，寅藏甲为劫财，乙非阳干羊刃 → 月劫格
+        let gzs2 = [gz("甲子"), gz("丙寅"), gz("乙丑"), gz("庚辰")];
+        assert_eq!(determine_pattern(&gzs2).name, "月劫格");
+    }
+
+    #[test]
+    fn yongshen_weak_and_strong() {
+        let weak = compute_yongshen(Stem::from_name("戊").unwrap(), "偏弱", "冬");
+        assert_eq!(weak.favorable_elements, ["火", "土"]);
+        assert_eq!(weak.unfavorable_elements, ["金", "水", "木"]);
+        assert_eq!(weak.primary_element.as_deref(), Some("火"));
+        assert_eq!(weak.tiaohou_element.as_deref(), Some("火"));
+
+        let strong = compute_yongshen(Stem::from_name("甲").unwrap(), "偏旺", "夏");
+        assert_eq!(strong.favorable_elements, ["火", "土", "金"]);
+        assert_eq!(strong.unfavorable_elements, ["水", "木"]);
+        assert_eq!(strong.tiaohou_element.as_deref(), Some("水"));
+
+        let balanced = compute_yongshen(Stem::from_name("甲").unwrap(), "中和", "春");
+        assert!(balanced.favorable_elements.is_empty());
+        assert!(balanced.primary_element.is_none());
+        assert!(balanced.tiaohou_element.is_none());
+    }
+}
