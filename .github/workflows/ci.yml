@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   quality:
@@ -51,3 +52,34 @@ jobs:
         with:
           name: baguabazi-linux-x86_64
           path: baguabazi-linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Package Windows bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/baguabazi.exe dist/
+          Copy-Item -Recurse assets dist/assets
+          Copy-Item scripts/baguabazi-gui.bat dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath baguabazi-windows-x86_64.zip -Force
+
+      - name: Upload Windows bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: baguabazi-windows-x86_64
+          path: baguabazi-windows-x86_64.zip

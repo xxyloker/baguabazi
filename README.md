@@ -25,7 +25,7 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
 
 - Rust 1.85+（本机 1.100）
 - PostgreSQL（本地已建库即可，默认走 Unix socket）
-- GPUI 桌面端（`gpui-kit`）：Linux 下需要可用的 Wayland 或 X11 会话；如果系统缺少 `libxkbcommon-dev` / `fontconfig` 开发包，见下方“Linux 图形依赖”
+- GPUI 桌面端（`gpui-kit`）：支持 Linux 与 Windows；Linux 下需要可用的 Wayland 或 X11 会话，缺少开发包时见下方 Linux 说明；Windows 构建产物见下方“Windows”
 
 ## 快速开始
 
@@ -55,7 +55,7 @@ cargo run -- gui
 1. `--dsn` 参数
 2. 环境变量 `BAGUABAZI_DSN`
 3. 环境变量 `DATABASE_URL`
-4. 回退：`host=/var/run/postgresql user=$USER dbname=baguabazi`
+4. 回退：Linux 为 `host=/var/run/postgresql user=$USER dbname=baguabazi`，Windows 为 `host=localhost user=%USERNAME% dbname=baguabazi`
 
 示例：
 
@@ -208,6 +208,7 @@ assets/icon.svg
 assets/icon.png
 assets/icons/       多尺寸系统图标（16–512）
 scripts/install-desktop.sh
+scripts/baguabazi-gui.bat  Windows 桌面启动脚本
 .cargo/config.toml
 tests/
 ```
@@ -229,6 +230,19 @@ tests/
 - “保存当前排盘”写入 `chart_records`；“历史记录”列表可点击载入之前的排盘
 
 界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写 PostgreSQL（需先 `db setup`），数据库不可用时批语与省市列表回退到内置数据，排盘与批语仍可离线查看（保存记录仍需数据库）。
+
+### Windows
+
+- GitHub Actions 自动构建 Windows 版本：工作流 `windows` job 产出 `baguabazi-windows-x86_64`（zip 内含 `baguabazi.exe`、`baguabazi-gui.bat`、`assets/` 与 `README.md`），可在对应 Actions 运行页下载 artifact；也支持在 Actions 页手动 `workflow_dispatch`。
+- 本地构建需 Windows + Rust stable + Visual Studio Build Tools（MSVC 链接器）：
+
+```powershell
+cargo build --release --locked
+.\target\release\baguabazi.exe gui
+```
+
+- 也可双击压缩包内的 `baguabazi-gui.bat` 启动图形界面。
+- PostgreSQL 在 Windows 为可选后端：不配置时批语与省市数据自动回退内置数据；需要数据库时可用 `--dsn "host=localhost user=postgres dbname=baguabazi"` 或设置 `BAGUABAZI_DSN` / `DATABASE_URL`。
 
 ### Linux 图形依赖
 
