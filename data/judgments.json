@@ -2024,6 +2024,11 @@
           "fact": "pattern",
           "op": "eq",
           "value": "七杀格"
+        },
+        {
+          "fact": "qisha_summary",
+          "op": "ne",
+          "value": ""
         }
       ]
     },
@@ -2210,6 +2215,295 @@
       "格局",
       "七杀",
       "参考"
+    ]
+  },
+  {
+    "code": "pattern_analysis_summary",
+    "category": "格局",
+    "title": "格局成破总览（参考）",
+    "condition": {
+      "fact": "pattern_analysis_summary",
+      "op": "ne",
+      "value": ""
+    },
+    "text": "{pattern_analysis_summary}以上为启发式候选与风险提示，需结合全局与行运判断。",
+    "explain": "这里把格局的有利因素和需要留意的地方放在一起看，重点看哪些条件有根有气，不要只看一个标签。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "pattern_risk_shangguan_jianguan",
+    "category": "格局",
+    "title": "格局提示：伤官见官（参考）",
+    "condition": {
+      "fact": "pattern_analysis_risks",
+      "op": "contains",
+      "value": "伤官见官"
+    },
+    "text": "命局见“伤官见官”提示：伤官代表表达与锋芒，正官代表规则与责任；两者同见时容易在言辞、规则或上下级关系上产生张力，宜以专业成果和沟通方式化解。",
+    "explain": "可以理解为“想表达、想突破”和“必须守规则、承担责任”之间有拉扯；把锋芒放进作品和专业方案里，通常比直接顶撞更有效。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "pattern_risk_bijie_duocai",
+    "category": "格局",
+    "title": "格局提示：比劫夺财/分财（参考）",
+    "condition": {
+      "fact": "pattern_analysis_risks",
+      "op": "contains_any",
+      "value": [
+        "比劫夺财",
+        "比劫分财",
+        "比劫争财"
+      ]
+    },
+    "text": "命局见比劫与财星相争提示：同辈、合作与竞争会同时影响资源分配；财务与合作宜先约定权责，避免因义气或冲动造成分利、破耗。",
+    "explain": "身边人既是助力也是竞争者，合作前把规则和分配说清楚，比事后讲情面更省心。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "pattern_risk_caixing_huaiyin",
+    "category": "格局",
+    "title": "格局提示：财星坏印（参考）",
+    "condition": {
+      "fact": "pattern_analysis_risks",
+      "op": "contains",
+      "value": "财星坏印"
+    },
+    "text": "命局见“财星坏印”提示：财星代表现实资源，印星代表学习、名誉与靠山；两者相冲时，容易因眼前利益影响长期积累或信誉，宜兼顾现实与长期资质。",
+    "explain": "简单说，别为了短期收益牺牲学习、口碑或长期平台，做决定前把时间尺度拉长一点。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "pattern_risk_xiaoshen_duoshi",
+    "category": "格局",
+    "title": "格局提示：枭神夺食（参考）",
+    "condition": {
+      "fact": "pattern_analysis_risks",
+      "op": "contains",
+      "value": "枭神夺食"
+    },
+    "text": "命局见“枭神夺食”提示：偏印容易压制食神所代表的表达、技能与生活情趣；宜主动保留输出渠道，避免过度思虑或把想法憋在心里。",
+    "explain": "想法多不是坏事，但要留出表达和创作的出口；别让反复琢磨把原本的兴趣和行动力吞掉。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "pattern_risk_ren_wang",
+    "category": "格局",
+    "title": "格局提示：羊刃无制（参考）",
+    "condition": {
+      "fact": "pattern_analysis_risks",
+      "op": "contains",
+      "value": "刃旺无制"
+    },
+    "text": "命局见羊刃而缺少有力官杀制衡的提示：气势刚强、行动力足，但容易冲动或与人硬碰硬；宜给自己设定规则、目标和边界，并注意运动与操作安全。",
+    "explain": "冲劲是资源，但需要方向和刹车；把“想赢”转化为清晰计划和长期目标，比正面冲突更有效。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
+    ]
+  },
+  {
+    "code": "qisha_control_shangguan_combine",
+    "category": "格局",
+    "title": "七杀有伤官合杀候选（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_control_methods",
+          "op": "contains",
+          "value": "伤官合杀"
+        }
+      ]
+    },
+    "text": "命局见伤官合杀候选：伤官与七杀构成天干五合，代表用表达、创意或灵活手段牵制压力；这里只标合绊/合制，不判真化，仍要看双方根气与全局。",
+    "explain": "伤官像是点子、表达和锋芒，和七杀形成合绊，可以理解为用灵活方式把外部压力牵住，而不是正面硬碰；是否真正化气还要看条件。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 87,
+    "tags": [
+      "格局",
+      "参考",
+      "制化提示"
+    ]
+  },
+  {
+    "code": "qisha_risk_official_mixed",
+    "category": "格局",
+    "title": "七杀格官杀混杂提示（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "官杀混杂"
+        }
+      ]
+    },
+    "text": "七杀格又见正官透出，形成官杀混杂：规则约束与竞争压力并存，目标容易多头；宜分清主次、明确职责，避免同时迎合过多要求。",
+    "explain": "正官像明确规则和责任，七杀像竞争和压力。两者一起透出，容易标准不一、要求太多，先理清优先级会轻松一些。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 87,
+    "tags": [
+      "格局",
+      "参考",
+      "制化提示"
+    ]
+  },
+  {
+    "code": "qisha_risk_wealth",
+    "category": "格局",
+    "title": "七杀格财党杀提示（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "财党杀"
+        }
+      ]
+    },
+    "text": "七杀格见财党杀提示：财星代表资源与现实事务，财来生助七杀时，容易因为钱、资源或现实压力放大外部要求；宜控制风险、先稳住基本盘。",
+    "explain": "可以理解为现实利益或开销正在给压力加码。先把资源、时间和风险边界管好，比一味追机会更重要。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 87,
+    "tags": [
+      "格局",
+      "参考",
+      "制化提示"
+    ]
+  },
+  {
+    "code": "qisha_risk_food_seal",
+    "category": "格局",
+    "title": "七杀格食伤与印并存提示（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "食伤与印并存"
+        }
+      ]
+    },
+    "text": "七杀格同时见食伤制杀与印绶化杀候选：一边想用技能顶住压力，一边想靠学习平台接住压力；印克食伤，主次需看位置、透藏与旺衰，宜先定一个主策略。",
+    "explain": "你有两种应对压力的方式：靠技能输出，或靠学习和平台托底。两种都可用，但不要同时拉扯，先分清当前更需要哪一种。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 87,
+    "tags": [
+      "格局",
+      "参考",
+      "制化提示"
+    ]
+  },
+  {
+    "code": "qisha_risk_over_control",
+    "category": "格局",
+    "title": "七杀格制杀偏过提示（疑似参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "制杀偏过（疑似）"
+        }
+      ]
+    },
+    "text": "七杀格见制杀偏过（疑似）提示：食伤出现较多而七杀藏而不透，可能把压力压得过紧或用力过猛；宜保留弹性，避免过度消耗表达与精力。",
+    "explain": "食伤像是技能和输出，用得太猛去压七杀，可能把自己也消耗掉；记得留出休息和调整空间。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 87,
+    "tags": [
+      "格局",
+      "参考",
+      "制化提示"
+    ]
+  },
+  {
+    "code": "pattern_analysis_candidates_summary",
+    "category": "格局",
+    "title": "格局有利候选总览（参考）",
+    "condition": {
+      "fact": "pattern_analysis_candidate_text",
+      "op": "ne",
+      "value": ""
+    },
+    "text": "命局见有利候选：{pattern_analysis_candidate_text}；是否成格仍要看透藏、根气与全局配合。",
+    "explain": "这里列出这张盘在当前格局下可能用得上的助力项及档位；有候选不等于一定成格，还要结合位置、透藏和行运。",
+    "source": "格局成破启发式提示（v1）",
+    "source_type": "compiled",
+    "priority": 86,
+    "tags": [
+      "格局",
+      "参考",
+      "成破提示"
     ]
   }
 ]

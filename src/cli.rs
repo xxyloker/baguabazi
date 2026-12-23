@@ -1,6 +1,6 @@
 //! 命令行入口与子命令处理。
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 use serde_json::Value;
@@ -9,8 +9,9 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use crate::bazi::{self, ChartOptions, DayBoundary, Gender, StrengthMethod};
+use crate::display_mode::DisplayMode;
 use crate::rules::{self, JudgmentRule};
-use crate::{db, gui, interpreter, liunian, render, report};
+use crate::{copy_lint, db, gui, interpreter, liunian, render, report};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -58,6 +59,9 @@ enum Commands {
         /// 输出 JSON
         #[arg(long)]
         json: bool,
+        /// 批语/分析显示模式：plain（默认白话）或 pro（保留依据与术语）
+        #[arg(long, default_value = "plain")]
+        mode: String,
     },
     /// 数据库操作
     Db {
@@ -95,6 +99,9 @@ enum Commands {
         /// 输出 JSON
         #[arg(long)]
         json: bool,
+        /// 批语显示模式：plain（默认白话）或 pro（保留原文与术语）
+        #[arg(long, default_value = "plain")]
+        mode: String,
     },
     /// 启动 GPUI 桌面界面
     Gui,
@@ -185,6 +192,7 @@ struct JudgeRequest<'a> {
     year: Option<i32>,
     markdown: bool,
     json: bool,
+    mode: DisplayMode,
 }
 
 pub fn run() -> Result<()> {
@@ -203,6 +211,7 @@ pub fn run() -> Result<()> {
             year,
             markdown,
             json,
+            mode,
         } => {
             let opts = build_options(
                 &day_boundary,
@@ -211,7 +220,9 @@ pub fn run() -> Result<()> {
                 &strength_method,
             )?;
             let gender = parse_gender(gender)?;
-            run_paipan(&datetime, gender, &opts, year, markdown, json)
+            let mode = DisplayMode::parse(&mode)
+                .ok_or_else(|| anyhow!("无法识别显示模式：{mode}（可用：plain / pro）"))?;
+            run_paipan(&datetime, gender, &opts, year, markdown, json, mode)
         }
         Commands::Db { command } => run_db(dsn.as_deref(), command),
         Commands::Judge {
@@ -226,6 +237,7 @@ pub fn run() -> Result<()> {
             save,
             markdown,
             json,
+            mode,
         } => {
             let opts = build_options(
                 &day_boundary,
@@ -234,6 +246,8 @@ pub fn run() -> Result<()> {
                 &strength_method,
             )?;
             let gender = parse_gender(gender)?;
+            let mode = DisplayMode::parse(&mode)
+                .ok_or_else(|| anyhow!("无法识别批语显示模式：{mode}（可用：plain / pro）"))?;
             run_judge(JudgeRequest {
                 dsn: dsn.as_deref(),
                 datetime: &datetime,
@@ -244,6 +258,7 @@ pub fn run() -> Result<()> {
                 year,
                 markdown,
                 json,
+                mode,
             })
         }
     }
@@ -256,6 +271,7 @@ fn run_paipan(
     year: Option<i32>,
     markdown: bool,
     json: bool,
+    mode: DisplayMode,
 ) -> Result<()> {
     let chart = bazi::compute_chart_from_str(datetime, gender, opts)?;
     let liunian = match year {
@@ -275,14 +291,14 @@ fn run_paipan(
             println!("{}", serde_json::to_string_pretty(&chart)?);
         }
     } else if markdown {
-        print!("{}", report::chart_to_markdown(&chart));
+        print!("{}", report::chart_to_markdown(&chart, mode));
         if let Some(info) = &liunian {
-            print!("{}", report::liunian_to_markdown(info));
+            print!("{}", report::liunian_to_markdown(info, mode));
         }
     } else {
-        print!("{}", render::chart_to_text(&chart));
+        print!("{}", render::chart_to_text(&chart, mode));
         if let Some(info) = &liunian {
-            print!("{}", render::liunian_to_text(info));
+            print!("{}", render::liunian_to_text(info, mode));
         }
     }
     Ok(())
@@ -309,14 +325,31 @@ fn print_rule_coverage(label: &str, rules: &[JudgmentRule]) {
     println!("{label}来源分类：{sources}");
 }
 
+fn parse_import_rules(text: &str, path: &str) -> Result<Vec<JudgmentRule>> {
+    let rules: Vec<JudgmentRule> =
+        serde_json::from_str(text).with_context(|| format!("解析规则文件失败：{path}"))?;
+    rules::validate_rules(&rules)?;
+    let issues = copy_lint::lint_rules(&rules);
+    if let Some(issue) = issues.iter().find(|issue| issue.is_error()) {
+        bail!(
+            "规则 {} 文案 lint 未通过：{}",
+            issue.rule_code,
+            issue.message
+        );
+    }
+    Ok(rules)
+}
+
 fn validate_rules_command(dsn: Option<&str>) -> Result<()> {
     let embedded = db::load_seed_rules().context("校验内置批语规则失败")?;
     println!("内置规则 {} 条，条件结构校验通过", embedded.len());
     print_rule_coverage("内置", &embedded);
+    check_copy_lint("内置", &embedded)?;
     if let Ok(mut client) = db::connect(dsn) {
         let db_rules = db::load_rules(&mut client, None)?;
         println!("数据库规则 {} 条，条件结构校验通过", db_rules.len());
         print_rule_coverage("数据库", &db_rules);
+        check_copy_lint("数据库", &db_rules)?;
         let conflicts = rules::find_conflicts(&db_rules);
         if conflicts.is_empty() {
             println!("未发现疑似冲突规则");
@@ -328,6 +361,31 @@ fn validate_rules_command(dsn: Option<&str>) -> Result<()> {
         }
     } else {
         println!("数据库不可用，仅校验内置规则");
+    }
+    Ok(())
+}
+
+fn check_copy_lint(label: &str, rules: &[JudgmentRule]) -> Result<()> {
+    let issues = copy_lint::lint_rules(rules);
+    let errors = copy_lint::error_count(&issues);
+    if issues.is_empty() {
+        println!("{label}文案 lint 通过");
+    } else {
+        println!(
+            "{label}文案 lint 发现 {} 个问题（错误 {errors} 个）：",
+            issues.len()
+        );
+        for issue in &issues {
+            println!(
+                "  - [{}] {}：{}",
+                issue.severity.name(),
+                issue.rule_code,
+                issue.message
+            );
+        }
+    }
+    if errors > 0 {
+        bail!("{label}文案 lint 发现 {errors} 个错误");
     }
     Ok(())
 }
@@ -369,9 +427,7 @@ fn run_db(dsn: Option<&str>, command: DbCommands) -> Result<()> {
         DbCommands::ImportRules { path } => {
             let text =
                 fs::read_to_string(&path).with_context(|| format!("读取规则文件失败：{path}"))?;
-            let rules: Vec<JudgmentRule> =
-                serde_json::from_str(&text).with_context(|| format!("解析规则文件失败：{path}"))?;
-            rules::validate_rules(&rules)?;
+            let rules = parse_import_rules(&text, &path)?;
             let count = db::seed_rules(&mut client, &rules)?;
             println!("已导入/更新 {count} 条批语规则（按 code upsert）");
         }
@@ -463,25 +519,125 @@ fn run_judge(req: JudgeRequest<'_>) -> Result<()> {
         };
         println!("{}", serde_json::to_string_pretty(&output)?);
     } else if req.markdown {
-        print!("{}", report::chart_to_markdown(&chart));
+        print!("{}", report::chart_to_markdown(&chart, req.mode));
         if let Some(info) = &liunian {
-            print!("{}", report::liunian_to_markdown(info));
+            print!("{}", report::liunian_to_markdown(info, req.mode));
         }
         println!();
-        print!("{}", report::judgments_to_markdown(&matched));
+        print!("{}", report::judgments_to_markdown(&matched, req.mode));
         if let Some(id) = record_id {
             println!("\n已保存排盘记录 #{id}");
         }
     } else {
-        print!("{}", render::chart_to_text(&chart));
+        print!("{}", render::chart_to_text(&chart, req.mode));
         if let Some(info) = &liunian {
-            print!("{}", render::liunian_to_text(info));
+            print!("{}", render::liunian_to_text(info, req.mode));
         }
         println!();
-        print!("{}", render::judgments_to_text(&matched));
+        print!("{}", render::judgments_to_text(&matched, req.mode));
         if let Some(id) = record_id {
             println!("\n已保存排盘记录 #{id}");
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_rule() -> JudgmentRule {
+        JudgmentRule {
+            id: None,
+            code: "test-import".into(),
+            category: "格局".into(),
+            title: "测试规则".into(),
+            condition: serde_json::json!({"fact":"pattern","op":"eq","value":"正财格"}),
+            text: "测试文本".into(),
+            explain: "测试讲解".into(),
+            source: None,
+            source_type: "compiled".into(),
+            priority: 1,
+            enabled: true,
+            tags: vec![],
+        }
+    }
+
+    #[test]
+    fn parse_import_rules_validates_before_database() {
+        let valid = serde_json::to_string(&vec![sample_rule()]).unwrap();
+        let rules = parse_import_rules(&valid, "rules.json").unwrap();
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].code, "test-import");
+
+        let err = parse_import_rules("not json", "bad.json").unwrap_err();
+        assert!(err.to_string().contains("解析规则文件失败"));
+
+        let mut bad_rule = sample_rule();
+        bad_rule.condition = serde_json::json!({"alll": []});
+        let invalid = serde_json::to_string(&vec![bad_rule]).unwrap();
+        assert!(parse_import_rules(&invalid, "invalid.json").is_err());
+
+        let duplicate = serde_json::to_string(&vec![sample_rule(), sample_rule()]).unwrap();
+        assert!(parse_import_rules(&duplicate, "duplicate.json").is_err());
+
+        let mut missing_explain = sample_rule();
+        missing_explain.explain.clear();
+        let invalid_copy = serde_json::to_string(&vec![missing_explain]).unwrap();
+        let err = parse_import_rules(&invalid_copy, "missing-explain.json").unwrap_err();
+        assert!(err.to_string().contains("文案 lint"));
+    }
+
+    #[test]
+    fn cli_parses_db_validate_and_import_rules() {
+        let cli = Cli::try_parse_from(["baguabazi", "db", "validate-rules"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Db {
+                command: DbCommands::ValidateRules
+            }
+        ));
+
+        let cli = Cli::try_parse_from(["baguabazi", "db", "import-rules", "rules.json"]).unwrap();
+        match cli.command {
+            Commands::Db {
+                command: DbCommands::ImportRules { path },
+            } => assert_eq!(path, "rules.json"),
+            other => panic!("未解析为 import-rules：{other:?}"),
+        }
+
+        let cli = Cli::try_parse_from([
+            "baguabazi",
+            "judge",
+            "--datetime",
+            "2000-01-01 00:00",
+            "--mode",
+            "pro",
+        ])
+        .unwrap();
+        match cli.command {
+            Commands::Judge { mode, .. } => assert_eq!(mode, "pro"),
+            other => panic!("未解析为 judge：{other:?}"),
+        }
+
+        let cli = Cli::try_parse_from([
+            "baguabazi",
+            "paipan",
+            "--datetime",
+            "2000-01-01 00:00",
+            "--mode",
+            "pro",
+        ])
+        .unwrap();
+        match cli.command {
+            Commands::Paipan { mode, .. } => assert_eq!(mode, "pro"),
+            other => panic!("未解析为 paipan：{other:?}"),
+        }
+    }
+
+    #[test]
+    fn validate_rules_command_falls_back_to_embedded_when_db_unavailable() {
+        let dsn = "postgres://invalid:invalid@127.0.0.1:1/none?connect_timeout=1";
+        assert!(validate_rules_command(Some(dsn)).is_ok());
+    }
 }

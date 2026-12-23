@@ -24,6 +24,7 @@ use gpui_kit::{
 
 use crate::bazi::{self, ChartOptions, DayBoundary, Gender, StrengthMethod};
 use crate::db;
+use crate::display_mode::DisplayMode;
 use crate::interpreter::{self, MatchedJudgment};
 
 use render::render_result;
@@ -112,6 +113,7 @@ pub struct BaziApp {
     gender: GenderChoice,
     boundary: BoundaryChoice,
     strength_method: StrengthMethod,
+    display_mode: DisplayMode,
     midnight_next_day: bool,
     result: Option<GuiResult>,
     show_help: bool,
@@ -144,6 +146,7 @@ impl BaziApp {
             gender: GenderChoice::Male,
             boundary: BoundaryChoice::ZiChu,
             strength_method: StrengthMethod::Simple,
+            display_mode: DisplayMode::Plain,
             midnight_next_day: false,
             result: None,
             show_help: false,
@@ -437,6 +440,26 @@ impl BaziApp {
             .into_any_element()
     }
 
+    fn render_mode_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        DisplayMode::ALL
+            .into_iter()
+            .map(|choice| {
+                let button = Button::new(choice.id()).label(choice.name()).compact();
+                let button = if self.display_mode == choice {
+                    button.primary()
+                } else {
+                    button.secondary()
+                };
+                button
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.display_mode = choice;
+                        cx.notify();
+                    }))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
     fn render_strength_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         StrengthMethod::ALL
             .into_iter()
@@ -466,6 +489,7 @@ impl BaziApp {
         let gender_buttons = self.render_gender_buttons(cx);
         let boundary_buttons = self.render_boundary_buttons(cx);
         let strength_buttons = self.render_strength_buttons(cx);
+        let mode_buttons = self.render_mode_buttons(cx);
 
         let mut fields: Vec<AnyElement> = vec![field(
             &palette,
@@ -499,6 +523,11 @@ impl BaziApp {
                 &palette,
                 "旺衰算法",
                 div().flex().gap_2().children(strength_buttons),
+            ),
+            field(
+                &palette,
+                "批语显示",
+                div().flex().gap_2().children(mode_buttons),
             ),
         ]);
 
@@ -541,7 +570,7 @@ impl BaziApp {
             content.push(help::render_help(&palette));
         }
         match &self.result {
-            Some(result) => content.push(render_result(&palette, result)),
+            Some(result) => content.push(render_result(&palette, result, self.display_mode)),
             None => content.push(
                 div()
                     .text_color(rgb(palette.muted))

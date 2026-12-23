@@ -245,6 +245,8 @@ fn insert_qisha_facts(f: &mut Map<String, Value>, chart: &Chart) {
 fn insert_pattern_analysis_facts(f: &mut Map<String, Value>, chart: &Chart) {
     let Some(analysis) = &chart.pattern_analysis else {
         f.insert("pattern_analysis_supports".to_string(), json!([]));
+        f.insert("pattern_analysis_candidates".to_string(), json!([]));
+        f.insert("pattern_analysis_candidate_text".to_string(), json!(""));
         f.insert("pattern_analysis_risks".to_string(), json!([]));
         f.insert("pattern_analysis_summary".to_string(), json!(""));
         return;
@@ -259,7 +261,17 @@ fn insert_pattern_analysis_facts(f: &mut Map<String, Value>, chart: &Chart) {
         .iter()
         .map(|item| item.label.clone())
         .collect();
+    let candidates: Vec<String> = analysis
+        .supports
+        .iter()
+        .map(|item| format!("{}({})", item.label, item.level))
+        .collect();
     f.insert("pattern_analysis_supports".to_string(), json!(supports));
+    f.insert("pattern_analysis_candidates".to_string(), json!(candidates));
+    f.insert(
+        "pattern_analysis_candidate_text".to_string(),
+        json!(candidates.join("、")),
+    );
     f.insert("pattern_analysis_risks".to_string(), json!(risks));
     f.insert(
         "pattern_analysis_summary".to_string(),

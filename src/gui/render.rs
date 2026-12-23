@@ -6,26 +6,31 @@ use gpui_kit::{AnyElement, IntoElement, div, px, rgb};
 use super::GuiResult;
 use super::theme::Palette;
 use super::widgets::section;
+use crate::display_mode::DisplayMode;
 
-pub(super) fn render_result(palette: &Palette, result: &GuiResult) -> AnyElement {
+pub(super) fn render_result(
+    palette: &Palette,
+    result: &GuiResult,
+    display_mode: DisplayMode,
+) -> AnyElement {
     let mut root = div()
         .flex()
         .flex_col()
         .gap_3()
         .child(render_summary(palette, result))
         .child(render_pillars(palette, result))
-        .child(render_wuxing(palette, result))
-        .child(render_geju(palette, result));
+        .child(render_wuxing(palette, result, display_mode))
+        .child(render_geju(palette, result, display_mode));
     if result.chart.qisha.is_some() {
-        root = root.child(render_qisha(palette, result));
+        root = root.child(render_qisha(palette, result, display_mode));
     }
     if result.chart.pattern_analysis.is_some() {
-        root = root.child(render_pattern_analysis(palette, result));
+        root = root.child(render_pattern_analysis(palette, result, display_mode));
     }
-    root.child(render_relations(palette, result))
-        .child(render_shensha(palette, result))
-        .child(render_dayun(palette, result))
-        .child(render_judgments(palette, result))
+    root.child(render_relations(palette, result, display_mode))
+        .child(render_shensha(palette, result, display_mode))
+        .child(render_dayun(palette, result, display_mode))
+        .child(render_judgments(palette, result, display_mode))
         .into_any_element()
 }
 
@@ -217,7 +222,7 @@ fn wuxing_bar(
         .into_any_element()
 }
 
-fn render_wuxing(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_wuxing(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let chart = &result.chart;
     let elements = ["木", "火", "土", "金", "水"];
     let max_score = elements
@@ -231,53 +236,61 @@ fn render_wuxing(palette: &Palette, result: &GuiResult) -> AnyElement {
         wuxing_bar(palette, wx, score, count, max_score)
     });
 
-    let missing = if chart.wuxing.missing.is_empty() {
-        "无".to_string()
-    } else {
-        chart.wuxing.missing.join("、")
-    };
-    let wuxing = div()
+    let mut wuxing = div()
         .flex()
         .flex_col()
         .gap_1()
-        .children(bars)
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(format!(
-                    "缺失五行：{} ｜ 最旺：{} ｜ 最弱：{} ｜ 季节：{}",
-                    missing, chart.wuxing.dominant, chart.wuxing.weakest, chart.wuxing.season
-                )),
-        )
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(chart.wuxing.note.clone()),
-        );
+        .child(div().text_sm().child(chart.wuxing.plain.clone()))
+        .children(bars);
+    if mode == DisplayMode::Pro {
+        let missing = if chart.wuxing.missing.is_empty() {
+            "无".to_string()
+        } else {
+            chart.wuxing.missing.join("、")
+        };
+        wuxing = wuxing
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!(
+                        "缺失五行：{} ｜ 最旺：{} ｜ 最弱：{} ｜ 季节：{}",
+                        missing, chart.wuxing.dominant, chart.wuxing.weakest, chart.wuxing.season
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(chart.wuxing.note.clone()),
+            );
+    }
 
     let strength = &chart.strength;
-    let strength_view = div()
+    let mut strength_view = div()
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().child(format!(
-            "旺衰：{}（{}，评分 {:.2}）",
-            strength.label, strength.method, strength.score
-        )))
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(strength.breakdown.join(" ｜ ")),
-        )
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(strength.note.clone()),
-        );
+        .child(div().child(strength.plain.clone()));
+    if mode == DisplayMode::Pro {
+        strength_view = strength_view
+            .child(div().child(format!(
+                "旺衰：{}（{}，评分 {:.2}）",
+                strength.label, strength.method, strength.score
+            )))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(strength.breakdown.join(" ｜ ")),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(strength.note.clone()),
+            );
+    }
 
     section(
         palette,
@@ -291,7 +304,7 @@ fn render_wuxing(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
-fn render_geju(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_geju(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let chart = &result.chart;
     let join_or_dash = |items: &[String]| {
         if items.is_empty() {
@@ -300,52 +313,63 @@ fn render_geju(palette: &Palette, result: &GuiResult) -> AnyElement {
             items.join("、")
         }
     };
-    let pattern = div()
+    let mut pattern = div()
         .flex()
         .flex_col()
         .gap_1()
-        .child(format!(
-            "格局：{}（{}）",
-            chart.pattern.name, chart.pattern.ten_god
-        ))
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(chart.pattern.basis.clone()),
-        )
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(chart.pattern.note.clone()),
-        );
-    let yongshen = div()
+        .child(format!("格局：{}（参考）", chart.pattern.name))
+        .child(div().text_sm().child(chart.pattern.plain.clone()));
+    if mode == DisplayMode::Pro {
+        pattern = pattern
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!(
+                        "十神：{} ｜ {} ｜ 依据：{}",
+                        chart.pattern.ten_god,
+                        chart.pattern.method,
+                        join_or_dash(&chart.pattern.evidence)
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(chart.pattern.note.clone()),
+            );
+    }
+    let mut yongshen = div()
         .flex()
         .flex_col()
         .gap_1()
-        .child(format!(
-            "喜用参考：{} ｜ 忌神参考：{}",
-            join_or_dash(&chart.yongshen.favorable_elements),
-            join_or_dash(&chart.yongshen.unfavorable_elements)
-        ))
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(format!(
-                    "主用候选：{} ｜ 调候：{}",
-                    chart.yongshen.primary_element.as_deref().unwrap_or("—"),
-                    chart.yongshen.tiaohou_element.as_deref().unwrap_or("—")
-                )),
-        )
-        .child(div().text_sm().child(chart.yongshen.reasoning.clone()))
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(chart.yongshen.note.clone()),
-        );
+        .child(div().text_sm().child(chart.yongshen.plain.clone()));
+    if mode == DisplayMode::Pro {
+        yongshen = yongshen
+            .child(format!(
+                "喜用参考：{} ｜ 忌神参考：{}",
+                join_or_dash(&chart.yongshen.favorable_elements),
+                join_or_dash(&chart.yongshen.unfavorable_elements)
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!(
+                        "主用候选：{} ｜ 调候：{} ｜ 依据：{}",
+                        chart.yongshen.primary_element.as_deref().unwrap_or("—"),
+                        chart.yongshen.tiaohou_element.as_deref().unwrap_or("—"),
+                        join_or_dash(&chart.yongshen.evidence)
+                    )),
+            )
+            .child(div().text_sm().child(chart.yongshen.reasoning.clone()))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(chart.yongshen.note.clone()),
+            );
+    }
     section(
         palette,
         "格局与用神（参考）",
@@ -358,7 +382,7 @@ fn render_geju(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
-fn render_qisha(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_qisha(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let Some(qisha) = &result.chart.qisha else {
         return section(
             palette,
@@ -370,39 +394,60 @@ fn render_qisha(palette: &Palette, result: &GuiResult) -> AnyElement {
         );
     };
     let candidates = qisha.candidates.iter().map(|candidate| {
-        let mut text = format!("{}（{}）", candidate.method, candidate.level);
-        if !candidate.evidence.is_empty() {
-            text.push_str(&format!("：{}", candidate.evidence.join("；")));
-        }
-        if let Some(note) = &candidate.note {
-            text.push_str(&format!("（{note}）"));
+        let mut text = format!(
+            "{}（{}）：{}",
+            candidate.method, candidate.level, candidate.plain
+        );
+        if mode == DisplayMode::Pro {
+            if !candidate.evidence.is_empty() {
+                text.push_str(&format!("：{}", candidate.evidence.join("；")));
+            }
+            if let Some(note) = &candidate.note {
+                text.push_str(&format!("（{note}）"));
+            }
         }
         div().text_sm().child(text)
     });
     let risks = qisha.risks.iter().map(|item| {
-        let detail = if item.evidence.is_empty() {
-            item.label.clone()
+        let detail = if mode == DisplayMode::Pro && !item.evidence.is_empty() {
+            format!(
+                "{}：{}（依据：{}）",
+                item.label,
+                item.plain,
+                item.evidence.join("；")
+            )
         } else {
-            format!("{}：{}", item.label, item.evidence.join("；"))
+            format!("{}：{}", item.label, item.plain)
         };
         div().text_sm().child(detail)
     });
-    let body = div()
+    let mut body = div()
         .flex()
         .flex_col()
         .gap_2()
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(format!(
-                    "七杀位置：{} ｜ 透干：{} ｜ 官杀混杂：{}",
-                    qisha.qisha_positions.join("、"),
-                    if qisha.transparent { "是" } else { "否" },
-                    if qisha.official_mixed { "是" } else { "否" }
-                )),
-        )
-        .child(div().text_sm().child(qisha.summary.clone()))
+        .child(div().text_sm().child(qisha.plain.clone()));
+    if mode == DisplayMode::Pro {
+        body = body
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!(
+                        "七杀位置：{} ｜ 透干：{} ｜ 官杀混杂：{}",
+                        qisha.qisha_positions.join("、"),
+                        if qisha.transparent { "是" } else { "否" },
+                        if qisha.official_mixed { "是" } else { "否" }
+                    )),
+            )
+            .child(div().text_sm().child(qisha.summary.clone()))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(qisha.note.clone()),
+            );
+    }
+    body = body
         .child(
             div()
                 .flex()
@@ -418,17 +463,11 @@ fn render_qisha(palette: &Palette, result: &GuiResult) -> AnyElement {
                 .gap_1()
                 .child("风险提示：")
                 .children(risks),
-        )
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(qisha.note.clone()),
         );
     section(palette, "七杀制化（参考）", body)
 }
 
-fn render_pattern_analysis(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_pattern_analysis(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let Some(analysis) = &result.chart.pattern_analysis else {
         return section(
             palette,
@@ -440,54 +479,59 @@ fn render_pattern_analysis(palette: &Palette, result: &GuiResult) -> AnyElement 
         .supports
         .iter()
         .map(|item| {
-            let evidence = if item.evidence.is_empty() {
+            let level = if item.level.is_empty() {
                 String::new()
             } else {
-                format!("：{}", item.evidence.join("；"))
+                format!("（{}）", item.level)
             };
-            let note = item
-                .note
-                .as_ref()
-                .map(|note| format!("（{note}）"))
-                .unwrap_or_default();
-            div()
-                .text_sm()
-                .child(format!("有利·{}{}{}", item.label, evidence, note))
+            let mut text = format!("有利·{}{}：{}", item.label, level, item.plain);
+            if mode == DisplayMode::Pro {
+                if !item.evidence.is_empty() {
+                    text.push_str(&format!("（依据：{}）", item.evidence.join("；")));
+                }
+                if let Some(note) = &item.note {
+                    text.push_str(&format!("（{note}）"));
+                }
+            }
+            div().text_sm().child(text)
         })
         .chain(analysis.risks.iter().map(|item| {
-            let evidence = if item.evidence.is_empty() {
-                String::new()
-            } else {
-                format!("：{}", item.evidence.join("；"))
-            };
-            let note = item
-                .note
-                .as_ref()
-                .map(|note| format!("（{note}）"))
-                .unwrap_or_default();
-            div()
-                .text_sm()
-                .child(format!("风险·{}{}{}", item.label, evidence, note))
+            let mut text = format!("风险·{}：{}", item.label, item.plain);
+            if mode == DisplayMode::Pro {
+                if !item.evidence.is_empty() {
+                    text.push_str(&format!("（依据：{}）", item.evidence.join("；")));
+                }
+                if let Some(note) = &item.note {
+                    text.push_str(&format!("（{note}）"));
+                }
+            }
+            div().text_sm().child(text)
         }));
-    section(
-        palette,
-        "格局成破提示（参考）",
-        div()
-            .flex()
-            .flex_col()
-            .gap_1()
+    let mut body = div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(div().text_sm().child(analysis.plain.clone()));
+    if mode == DisplayMode::Pro {
+        body = body
             .child(div().text_sm().child(analysis.summary.clone()))
-            .children(lines)
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!("依据：{}", analysis.evidence.join("；"))),
+            )
             .child(
                 div()
                     .text_sm()
                     .text_color(rgb(palette.muted))
                     .child(analysis.note.clone()),
-            ),
-    )
+            );
+    }
+    section(palette, "格局成破提示（参考）", body.children(lines))
 }
 
-fn render_relations(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_relations(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let relations = &result.chart.relations;
     if relations.is_empty() {
         return section(
@@ -497,9 +541,11 @@ fn render_relations(palette: &Palette, result: &GuiResult) -> AnyElement {
         );
     }
     let items = relations.iter().map(|relation| {
-        div()
-            .text_sm()
-            .child(format!("{}：{}", relation.kind, relation.detail))
+        let mut text = format!("{}：{}", relation.kind, relation.plain);
+        if mode == DisplayMode::Pro {
+            text.push_str(&format!("（依据：{}）", relation.evidence.join("；")));
+        }
+        div().text_sm().child(text)
     });
     section(
         palette,
@@ -508,7 +554,7 @@ fn render_relations(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
-fn render_shensha(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_shensha(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let hits = &result.chart.shensha;
     if hits.is_empty() {
         return section(
@@ -517,16 +563,19 @@ fn render_shensha(palette: &Palette, result: &GuiResult) -> AnyElement {
             div().text_sm().text_color(rgb(palette.muted)).child("无"),
         );
     }
-    let mut grouped: Vec<(String, Vec<String>)> = Vec::new();
+    let mut grouped: Vec<(String, String, Vec<String>)> = Vec::new();
     for hit in hits {
-        let detail = format!("{}{}（{}）", hit.target, hit.value, hit.basis);
-        if let Some((_, items)) = grouped.iter_mut().find(|(name, _)| *name == hit.name) {
-            items.push(detail);
+        if let Some((_, _, items)) = grouped.iter_mut().find(|(name, _, _)| *name == hit.name) {
+            items.extend(hit.evidence.iter().cloned());
         } else {
-            grouped.push((hit.name.clone(), vec![detail]));
+            grouped.push((hit.name.clone(), hit.plain.clone(), hit.evidence.clone()));
         }
     }
-    let chips = grouped.into_iter().map(|(name, items)| {
+    let chips = grouped.into_iter().map(|(name, plain, evidence)| {
+        let mut text = format!("{}：{}", name, plain);
+        if mode == DisplayMode::Pro && !evidence.is_empty() {
+            text.push_str(&format!("（依据：{}）", evidence.join("；")));
+        }
         div()
             .px_2()
             .py_1()
@@ -534,7 +583,7 @@ fn render_shensha(palette: &Palette, result: &GuiResult) -> AnyElement {
             .bg(rgb(palette.chip_bg))
             .text_color(rgb(palette.chip_fg))
             .text_sm()
-            .child(format!("{}：{}", name, items.join("、")))
+            .child(text)
     });
     section(
         palette,
@@ -543,7 +592,7 @@ fn render_shensha(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
-fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_dayun(palette: &Palette, result: &GuiResult, mode: DisplayMode) -> AnyElement {
     let Some(dayun) = &result.chart.dayun else {
         return section(
             palette,
@@ -555,32 +604,36 @@ fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
         );
     };
 
-    let meta = div()
+    let mut meta = div()
         .flex()
         .flex_col()
         .gap_1()
-        .child(div().text_sm().child(format!(
-            "方向：{} ｜ 起运：{} 岁 {} 个月 {} 天（{}，{} 年）",
-            dayun.direction,
-            dayun.start_age_years,
-            dayun.start_age_months,
-            dayun.start_age_days,
-            if dayun.start_date.is_empty() {
-                "—"
-            } else {
-                dayun.start_date.as_str()
-            },
-            dayun.start_year
-        )))
-        .child(
-            div()
-                .text_sm()
-                .text_color(rgb(palette.muted))
-                .child(dayun.basis.clone()),
-        );
+        .child(div().text_sm().child(dayun.plain.clone()));
+    if mode == DisplayMode::Pro {
+        meta = meta
+            .child(div().text_sm().child(format!(
+                "方向：{} ｜ 起运：{} 岁 {} 个月 {} 天（{}，{} 年）",
+                dayun.direction,
+                dayun.start_age_years,
+                dayun.start_age_months,
+                dayun.start_age_days,
+                if dayun.start_date.is_empty() {
+                    "—"
+                } else {
+                    dayun.start_date.as_str()
+                },
+                dayun.start_year
+            )))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(format!("依据：{}", dayun.evidence.join("；"))),
+            );
+    }
 
     let steps = dayun.steps.iter().map(|step| {
-        div()
+        let mut card = div()
             .flex()
             .flex_col()
             .gap_1()
@@ -591,37 +644,42 @@ fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
             .border_color(rgb(palette.line))
             .bg(rgb(palette.card_bg))
             .child(div().text_size(px(22.)).child(step.gan_zhi.clone()))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(palette.muted))
-                    .child(format!(
-                        "{}-{} 岁 · {}-{}",
-                        step.start_age, step.end_age, step.start_year, step.end_year
-                    ))
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(palette.muted))
-                            .child(format!("{} ~ {}", step.start_date, step.end_date)),
-                    ),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .child(format!("十神：{}", step.stem_ten_god)),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .child(format!("藏干：{}", step.hidden_ten_gods.join("、"))),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(palette.muted))
-                    .child(format!("纳音：{}", step.nayin)),
-            )
+            .child(div().text_sm().child(step.plain.clone()));
+        if mode == DisplayMode::Pro {
+            card = card
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(palette.muted))
+                        .child(format!(
+                            "{}-{} 岁 · {}-{}",
+                            step.start_age, step.end_age, step.start_year, step.end_year
+                        ))
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(rgb(palette.muted))
+                                .child(format!("{} ~ {}", step.start_date, step.end_date)),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .child(format!("十神：{}", step.stem_ten_god)),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .child(format!("藏干：{}", step.hidden_ten_gods.join("、"))),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(rgb(palette.muted))
+                        .child(format!("纳音：{}", step.nayin)),
+                );
+        }
+        card
     });
 
     section(
@@ -636,7 +694,11 @@ fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
-fn render_judgments(palette: &Palette, result: &GuiResult) -> AnyElement {
+fn render_judgments(
+    palette: &Palette,
+    result: &GuiResult,
+    display_mode: DisplayMode,
+) -> AnyElement {
     if result.judgments.is_empty() {
         return section(
             palette,
@@ -670,31 +732,53 @@ fn render_judgments(palette: &Palette, result: &GuiResult) -> AnyElement {
             .rounded_md()
             .border_1()
             .border_color(rgb(palette.line))
-            .bg(rgb(palette.card_bg))
-            .child(item.title.clone())
-            .child(div().text_sm().child(item.text.clone()));
-        if !item.explain.is_empty() {
-            card = card.child(
-                div()
-                    .mt_1()
-                    .p_2()
-                    .rounded_md()
-                    .bg(rgb(palette.bg))
-                    .text_sm()
-                    .text_color(rgb(palette.ink))
-                    .child(format!("白话讲解：{}", item.explain)),
-            );
-        }
-        if let Some(source) = &item.source {
-            card = card.child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(palette.muted))
-                    .child(format!(
-                        "—— {}（{} · 优先级 {}）",
-                        source, item.source_type, item.priority
-                    )),
-            );
+            .bg(rgb(palette.card_bg));
+        match display_mode {
+            DisplayMode::Plain => {
+                card = card.child(item.title.clone()).child(
+                    div()
+                        .mt_1()
+                        .p_2()
+                        .rounded_md()
+                        .bg(rgb(palette.bg))
+                        .text_sm()
+                        .text_color(rgb(palette.ink))
+                        .child(item.plain_text().to_string()),
+                );
+                if let Some(source) = &item.source {
+                    card = card.child(
+                        div()
+                            .text_sm()
+                            .text_color(rgb(palette.muted))
+                            .child(format!("—— {}（{}）", source, item.source_type)),
+                    );
+                }
+            }
+            DisplayMode::Pro => {
+                card = card
+                    .child(format!("{}（{}）", item.title, item.code))
+                    .child(div().text_sm().child(item.text.clone()));
+                if !item.explain.is_empty() {
+                    card = card.child(
+                        div()
+                            .mt_1()
+                            .p_2()
+                            .rounded_md()
+                            .bg(rgb(palette.bg))
+                            .text_sm()
+                            .text_color(rgb(palette.ink))
+                            .child(format!("白话讲解：{}", item.explain)),
+                    );
+                }
+                if let Some(source) = &item.source {
+                    card = card.child(div().text_sm().text_color(rgb(palette.muted)).child(
+                        format!(
+                            "—— {}（{} · 优先级 {}）",
+                            source, item.source_type, item.priority
+                        ),
+                    ));
+                }
+            }
         }
         children.push(card.into_any_element());
     }

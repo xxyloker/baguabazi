@@ -18,6 +18,25 @@ pub struct MatchedJudgment {
     pub source_type: String,
     pub priority: i32,
     pub tags: Vec<String>,
+    /// 白话主文案（explain 缺省时回退到 text）。
+    #[serde(default)]
+    pub plain: String,
+    /// 命中的事实与条件依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+impl MatchedJudgment {
+    /// 白话模式下的主文案：优先 plain / explain，缺失时回退到原文 text。
+    pub fn plain_text(&self) -> &str {
+        if !self.plain.trim().is_empty() {
+            &self.plain
+        } else if !self.explain.trim().is_empty() {
+            &self.explain
+        } else {
+            &self.text
+        }
+    }
 }
 
 /// 匹配所有启用的规则，按优先级降序、分类、编码排序。
@@ -25,16 +44,27 @@ pub fn match_rules(rules: &[JudgmentRule], facts: &Value) -> Vec<MatchedJudgment
     let mut matched: Vec<MatchedJudgment> = rules
         .iter()
         .filter(|rule| rule.enabled && eval_condition(&rule.condition, facts))
-        .map(|rule| MatchedJudgment {
-            code: rule.code.clone(),
-            category: rule.category.clone(),
-            title: rule.title.clone(),
-            text: render_text(&rule.text, facts),
-            explain: render_text(&rule.explain, facts),
-            source: rule.source.clone(),
-            source_type: rule.source_type.clone(),
-            priority: rule.priority,
-            tags: rule.tags.clone(),
+        .map(|rule| {
+            let text = render_text(&rule.text, facts);
+            let explain = render_text(&rule.explain, facts);
+            let plain = if explain.trim().is_empty() {
+                text.clone()
+            } else {
+                explain.clone()
+            };
+            MatchedJudgment {
+                code: rule.code.clone(),
+                category: rule.category.clone(),
+                title: rule.title.clone(),
+                text,
+                explain,
+                source: rule.source.clone(),
+                source_type: rule.source_type.clone(),
+                priority: rule.priority,
+                tags: rule.tags.clone(),
+                plain,
+                evidence: condition_evidence(&rule.condition, facts, &rule.code),
+            }
         })
         .collect();
 
@@ -45,6 +75,50 @@ pub fn match_rules(rules: &[JudgmentRule], facts: &Value) -> Vec<MatchedJudgment
             .then_with(|| a.code.cmp(&b.code))
     });
     matched
+}
+
+fn evidence_value(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => "—".to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn condition_evidence(condition: &Value, facts: &Value, code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    collect_condition_evidence(condition, facts, &mut out);
+    if out.is_empty() {
+        out.push(format!("规则 {code} 的匹配条件已满足"));
+    }
+    out
+}
+
+fn collect_condition_evidence(condition: &Value, facts: &Value, out: &mut Vec<String>) {
+    let Value::Object(map) = condition else {
+        return;
+    };
+    if let Some(fact) = map.get("fact").and_then(Value::as_str) {
+        let op = map.get("op").and_then(Value::as_str).unwrap_or("eq");
+        let expected = map.get("value").cloned().unwrap_or(Value::Null);
+        let rendered = crate::rules::lookup_fact(facts, fact)
+            .map(evidence_value)
+            .unwrap_or_else(|| format!("{op} {}", evidence_value(&expected)));
+        out.push(format!("{fact}={rendered}"));
+    }
+    if let Some(all) = map.get("all").and_then(Value::as_array) {
+        for item in all {
+            collect_condition_evidence(item, facts, out);
+        }
+    }
+    if let Some(any) = map.get("any").and_then(Value::as_array) {
+        for item in any {
+            collect_condition_evidence(item, facts, out);
+        }
+    }
+    if let Some(not) = map.get("not") {
+        collect_condition_evidence(not, facts, out);
+    }
 }
 
 /// 按分类分组（保持每组内部的优先级顺序）。
