@@ -1,6 +1,9 @@
 pub mod bazi;
 pub mod cli;
+pub mod copy_lint;
+mod dayun;
 pub mod db;
+pub mod display_mode;
 pub mod facts;
 pub mod ganzhi;
 pub mod geju;
@@ -16,4 +19,6 @@ pub mod report;
 pub mod rules;
 pub mod shensha;
 pub mod solar_terms;
+mod strength;
+pub mod ten_god_match;
 pub mod true_solar;

@@ -21,6 +21,12 @@ pub struct PatternInfo {
     pub basis: String,
     pub method: String,
     pub note: String,
+    /// 白话说明（面向普通读者）。
+    #[serde(default)]
+    pub plain: String,
+    /// 推导依据（干支与规则）。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -35,6 +41,12 @@ pub struct YongshenInfo {
     pub tiaohou_element: Option<String>,
     pub reasoning: String,
     pub note: String,
+    /// 白话说明（面向普通读者）。
+    #[serde(default)]
+    pub plain: String,
+    /// 推导依据（旺衰、季节、喜忌候选）。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 fn is_yang_ren_branch(stem: Stem, branch: Branch) -> bool {
@@ -120,6 +132,28 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
         direct_note
     );
 
+    let evidence = vec![
+        format!(
+            "月令{}本气藏{}，为日主{}",
+            month_branch,
+            main.stem,
+            god.name()
+        ),
+        format!("本气{}", if transparent { "透干" } else { "不透干" }),
+        format!(
+            "取格：{}",
+            direct
+                .as_ref()
+                .map(|(_, note)| note.as_str())
+                .unwrap_or("月令本气十神")
+        ),
+    ];
+    let plain = format!(
+        "这张盘以{}为主要气质（{}）：可以从「{}」这个主题去理解日常表现；格局只是启发式参考，具体还要结合旺衰、调候与行运。",
+        name,
+        god.name(),
+        pattern_theme(name)
+    );
     PatternInfo {
         name: name.to_string(),
         ten_god: god.name().to_string(),
@@ -130,6 +164,25 @@ pub fn determine_pattern(gzs: &[GanZhi; 4]) -> PatternInfo {
         method: "月令本气法（参考）".to_string(),
         note: "格局取法有本气、透干、月令分日等不同流派；建禄/羊刃按日主禄刃位优先判定，其余取月令本气，供初步参考。"
             .to_string(),
+        plain,
+        evidence,
+    }
+}
+
+fn pattern_theme(name: &str) -> &'static str {
+    match name {
+        "正官格" => "规则、责任与名誉",
+        "七杀格" => "压力、竞争与执行力",
+        "正财格" => "稳定资源与务实经营",
+        "偏财格" => "机会、人脉与灵活资源",
+        "正印格" => "学习、平台与依靠",
+        "偏印格" => "思考、专业与独特路径",
+        "食神格" => "技能、表达与生活品质",
+        "伤官格" => "创意、表达与突破",
+        "建禄格" => "自立、底气与独立发展",
+        "羊刃格" => "行动力、决断与自我掌控",
+        "月劫格" => "同辈竞争、合作与自主",
+        _ => "综合气质与资源调配",
     }
 }
 
@@ -205,6 +258,14 @@ pub fn compute_yongshen(day_stem: Stem, strength_label: &str, season: &str) -> Y
         tiaohou.map(|w| w.name().to_string())
     };
 
+    let plain = yongshen_plain(strength_label, tiaohou.is_some());
+    let evidence = yongshen_evidence(
+        strength_label,
+        season,
+        &favorable_elements,
+        &unfavorable_elements,
+        tiaohou,
+    );
     YongshenInfo {
         favorable_elements,
         unfavorable_elements,
@@ -213,6 +274,56 @@ pub fn compute_yongshen(day_stem: Stem, strength_label: &str, season: &str) -> Y
         reasoning,
         note: "喜用神为启发式参考：按旺衰粗评与调候大方向推导，未做透干、有力无力、格局成败的精细取舍；不同流派结论可能不同。"
             .to_string(),
+        plain,
+        evidence,
+    }
+}
+
+fn yongshen_plain(strength_label: &str, has_tiaohou: bool) -> String {
+    match strength_label {
+        "偏弱" => {
+            let mut text = "整体来看，你更适合先补充能量和支撑：多借助学习、平台、贵人和同伴合作，先把根基打稳，再承担更多外部压力。".to_string();
+            if has_tiaohou {
+                text.push_str("季节上也可参考暖局或润局的生活方式，让状态更平衡。");
+            }
+            text
+        }
+        "偏旺" => {
+            let mut text = "整体来看，你的能量比较充足，更适合把精力输出到作品、目标和责任上，通过表达、行动与结果来释放。".to_string();
+            if has_tiaohou {
+                text.push_str("季节上也可参考清凉或润泽的生活方式，避免过度消耗。");
+            }
+            text
+        }
+        _ => "整体来看，五行与能量比较均衡，不需要强行补某一种；顺着季节和阶段变化灵活调整即可。"
+            .to_string(),
+    }
+}
+
+fn yongshen_evidence(
+    strength_label: &str,
+    season: &str,
+    favorable: &[String],
+    unfavorable: &[String],
+    tiaohou: Option<WuXing>,
+) -> Vec<String> {
+    let mut evidence = vec![
+        format!("日主旺衰粗评：{strength_label}"),
+        format!("出生季节：{season}"),
+        format!("喜用候选：{}", join_elements(favorable)),
+        format!("忌神候选：{}", join_elements(unfavorable)),
+    ];
+    if let Some(wx) = tiaohou {
+        evidence.push(format!("调候参考：{}", wx.name()));
+    }
+    evidence
+}
+
+fn join_elements(items: &[String]) -> String {
+    if items.is_empty() {
+        "—".to_string()
+    } else {
+        items.join("、")
     }
 }
 

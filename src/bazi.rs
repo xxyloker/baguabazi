@@ -12,20 +12,23 @@ use chrono::{Datelike, NaiveDateTime, Timelike};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+use crate::dayun::compute_dayun;
 use crate::ganzhi::*;
 use crate::geju::{self, PatternInfo, YongshenInfo};
 use crate::pattern_analysis::{self, PatternAnalysis};
 use crate::qisha::{self, QishaAnalysis};
 use crate::relations::{self, Relation};
 use crate::shensha::{self, ShenShaHit};
-use crate::solar_terms::{self, JieMoment};
+use crate::solar_terms;
+use crate::strength::{compute_strength, compute_wuxing};
 use crate::true_solar;
 
 /// 排盘结果 JSON 的结构版本；新增兼容字段时递增。
-pub const CHART_SCHEMA_VERSION: u32 = 1;
+pub const CHART_SCHEMA_VERSION: u32 = 3;
 
+/// 旧记录没有 `schema_version` 字段时按版本 1 处理。
 fn default_chart_schema_version() -> u32 {
-    CHART_SCHEMA_VERSION
+    1
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,7 +56,7 @@ impl Gender {
     }
 }
 
-/// 日柱换日规则：子初（23:00）或子正（0:00）。
+/// 旺衰计算流派：简单粗评或加权粗评。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum StrengthMethod {
@@ -81,6 +84,7 @@ impl StrengthMethod {
     }
 }
 
+/// 日柱换日规则：子初（23:00）或子正（0:00）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DayBoundary {
@@ -212,6 +216,12 @@ pub struct WuxingSummary {
     pub weakest: String,
     pub season: String,
     pub note: String,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
+    /// 五行分数依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -232,6 +242,12 @@ pub struct DayMasterStrength {
     /// 偏旺 / 中和 / 偏弱（仅供初筛，不等同于格局用神）。
     pub label: String,
     pub note: String,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
+    /// 旺衰评分依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -248,6 +264,12 @@ pub struct DayunStep {
     pub start_date: String,
     #[serde(default)]
     pub end_date: String,
+    /// 白话说明（该阶段的外部主旋律）。
+    #[serde(default)]
+    pub plain: String,
+    /// 该步大运的干支与日期依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -261,6 +283,12 @@ pub struct DayunInfo {
     pub start_date: String,
     pub basis: String,
     pub steps: Vec<DayunStep>,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
+    /// 大运起运与排法依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -442,329 +470,6 @@ pub fn calc_hour_pillar(dt: NaiveDateTime, day_stem: Stem) -> GanZhi {
     let stem_index = (first_stem + branch_index as usize) % 10;
     GanZhi::new(Stem(stem_index as u8), Branch(branch_index as u8))
         .expect("hour stem/branch parity is always valid")
-}
-
-// ---------------------------------------------------------------------------
-// 五行 / 旺衰
-// ---------------------------------------------------------------------------
-
-fn compute_wuxing(gzs: &[GanZhi; 4]) -> WuxingSummary {
-    let mut scores: BTreeMap<String, f64> = BTreeMap::new();
-    let mut counts: BTreeMap<String, u32> = BTreeMap::new();
-    for wx in WuXing::ALL {
-        scores.insert(wx.name().to_string(), 0.0);
-        counts.insert(wx.name().to_string(), 0);
-    }
-    for gz in gzs {
-        *scores
-            .entry(gz.stem.wuxing().name().to_string())
-            .or_default() += 1.0;
-        *counts
-            .entry(gz.stem.wuxing().name().to_string())
-            .or_default() += 1;
-        for h in hidden_stems(gz.branch) {
-            *scores
-                .entry(h.stem.wuxing().name().to_string())
-                .or_default() += h.weight as f64 / 100.0;
-            *counts
-                .entry(h.stem.wuxing().name().to_string())
-                .or_default() += 1;
-        }
-    }
-
-    let missing: Vec<String> = WuXing::ALL
-        .iter()
-        .filter(|wx| counts.get(wx.name()).copied().unwrap_or(0) == 0)
-        .map(|wx| wx.name().to_string())
-        .collect();
-
-    let dominant = WuXing::ALL
-        .iter()
-        .max_by(|a, b| {
-            scores
-                .get(a.name())
-                .copied()
-                .unwrap_or(0.0)
-                .total_cmp(&scores.get(b.name()).copied().unwrap_or(0.0))
-        })
-        .map(|w| w.name().to_string())
-        .unwrap_or_default();
-
-    let weakest = WuXing::ALL
-        .iter()
-        .min_by(|a, b| {
-            scores
-                .get(a.name())
-                .copied()
-                .unwrap_or(0.0)
-                .total_cmp(&scores.get(b.name()).copied().unwrap_or(0.0))
-        })
-        .map(|w| w.name().to_string())
-        .unwrap_or_default();
-
-    let season = match gzs[1].branch.0 {
-        2..=4 => "春",
-        5..=7 => "夏",
-        8..=10 => "秋",
-        _ => "冬",
-    }
-    .to_string();
-
-    WuxingSummary {
-        scores,
-        counts,
-        missing,
-        dominant,
-        weakest,
-        season,
-        note: "天干各计1分；地支藏干按本气/中气/余气权重合计1分；总计8分".to_string(),
-    }
-}
-
-struct StrengthBase {
-    de_ling: bool,
-    roots: u32,
-    supports: u32,
-    root_weight: f64,
-}
-
-fn branch_support_factor(gzs: &[GanZhi; 4], index: usize) -> f64 {
-    let branch = gzs[index].branch;
-    let mut factor = 1.0;
-    for (other_index, other) in gzs.iter().enumerate() {
-        if other_index == index {
-            continue;
-        }
-        if branch_liu_chong(branch, other.branch) {
-            factor *= 0.7;
-        } else if branch_liu_he(branch, other.branch) {
-            factor *= 0.85;
-        }
-    }
-    factor
-}
-
-fn strength_base(gzs: &[GanZhi; 4]) -> StrengthBase {
-    let day_wx = gzs[2].stem.wuxing();
-    let month_wx = gzs[1].branch.wuxing();
-    let de_ling = month_wx == day_wx || month_wx.generates(day_wx);
-    let roots = gzs
-        .iter()
-        .filter(|gz| {
-            hidden_stems(gz.branch)
-                .iter()
-                .any(|h| h.stem.wuxing() == day_wx)
-        })
-        .count() as u32;
-    let supports = gzs
-        .iter()
-        .enumerate()
-        .filter(|(i, gz)| {
-            *i != 2 && {
-                let wx = gz.stem.wuxing();
-                wx == day_wx || wx.generates(day_wx)
-            }
-        })
-        .count() as u32;
-    let root_weight = gzs
-        .iter()
-        .enumerate()
-        .flat_map(|(index, gz)| {
-            let factor = branch_support_factor(gzs, index);
-            hidden_stems(gz.branch)
-                .iter()
-                .filter(move |hidden| hidden.stem.wuxing() == day_wx)
-                .map(move |hidden| hidden.weight as f64 / 100.0 * factor)
-        })
-        .sum();
-    StrengthBase {
-        de_ling,
-        roots,
-        supports,
-        root_weight,
-    }
-}
-
-fn simple_strength(base: &StrengthBase) -> DayMasterStrength {
-    let de_di = base.roots as f64 * 0.5;
-    let de_shi = base.supports as f64 * 0.5;
-    let score = if base.de_ling { 2.0 } else { 0.0 } + de_di + de_shi;
-    let label = if score >= 4.0 {
-        "偏旺"
-    } else if score <= 2.0 {
-        "偏弱"
-    } else {
-        "中和"
-    };
-    DayMasterStrength {
-        score,
-        de_ling: base.de_ling,
-        roots: base.roots,
-        supports: base.supports,
-        method: StrengthMethod::Simple.name().to_string(),
-        de_di,
-        de_shi,
-        breakdown: vec![
-            format!(
-                "得令：{}（{}）",
-                if base.de_ling { "是" } else { "否" },
-                if base.de_ling { 2.0 } else { 0.0 }
-            ),
-            format!("得地/有根：{} 支（+{de_di:.2}）", base.roots),
-            format!("得势/帮扶：{} 干（+{de_shi:.2}）", base.supports),
-        ],
-        label: label.to_string(),
-        note: "粗略参考：月令得令+2，每支有根+0.5，天干印比帮扶+0.5；未定格局用神，仅供初筛"
-            .to_string(),
-    }
-}
-
-fn weighted_strength(base: &StrengthBase) -> DayMasterStrength {
-    let de_di = base.root_weight;
-    let de_shi = base.supports as f64 * 0.5;
-    let score = if base.de_ling { 1.5 } else { 0.0 } + de_di + de_shi;
-    let label = if score >= 3.0 {
-        "偏旺"
-    } else if score <= 1.5 {
-        "偏弱"
-    } else {
-        "中和"
-    };
-    DayMasterStrength {
-        score,
-        de_ling: base.de_ling,
-        roots: base.roots,
-        supports: base.supports,
-        method: StrengthMethod::Weighted.name().to_string(),
-        de_di,
-        de_shi,
-        breakdown: vec![
-            format!(
-                "得令：{}（{}）",
-                if base.de_ling { "是" } else { "否" },
-                if base.de_ling { 1.5 } else { 0.0 }
-            ),
-            format!("得地/藏干权重：{de_di:.2}"),
-            format!("得势/帮扶：{} 干（+{de_shi:.2}）", base.supports),
-        ],
-        label: label.to_string(),
-        note: "加权粗评：月令得令+1.5，地支藏干按同五行权重合计，六冲支×0.7、六合支×0.85，天干印比每处+0.5；仅作初筛"
-            .to_string(),
-    }
-}
-
-fn compute_strength(gzs: &[GanZhi; 4], method: StrengthMethod) -> DayMasterStrength {
-    let base = strength_base(gzs);
-    match method {
-        StrengthMethod::Simple => simple_strength(&base),
-        StrengthMethod::Weighted => weighted_strength(&base),
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 大运
-// ---------------------------------------------------------------------------
-
-fn compute_dayun(
-    birth: NaiveDateTime,
-    year_gz: GanZhi,
-    month_gz: GanZhi,
-    day_stem: Stem,
-    gender: Gender,
-    longitude: Option<f64>,
-) -> Result<DayunInfo> {
-    let yang_year = year_gz.stem.yin_yang() == YinYang::Yang;
-    let forward = match gender {
-        Gender::Male => yang_year,
-        Gender::Female => !yang_year,
-    };
-    let target: JieMoment = if forward {
-        solar_terms::next_jie_for(birth, longitude)?
-    } else {
-        solar_terms::prev_jie_for(birth, longitude)?
-    };
-
-    let diff = if forward {
-        target.datetime.signed_duration_since(birth)
-    } else {
-        birth.signed_duration_since(target.datetime)
-    };
-    let secs = diff.num_seconds().max(0) as f64;
-
-    // 三天折一年，一天折四个月，一小时折五天。
-    let total_years = secs / (3.0 * 86400.0);
-    let mut years = total_years.floor() as u32;
-    let rem_months = (total_years - years as f64) * 12.0;
-    let mut months = rem_months.floor() as u32;
-    let mut days = ((rem_months - months as f64) * 30.0).round() as u32;
-    if days >= 30 {
-        days -= 30;
-        months += 1;
-    }
-    if months >= 12 {
-        months -= 12;
-        years += 1;
-    }
-
-    let start_age = years;
-    let start_dt = birth
-        .checked_add_months(chrono::Months::new(years * 12 + months))
-        .and_then(|dt| dt.checked_add_days(chrono::Days::new(days as u64)))
-        .ok_or_else(|| anyhow::anyhow!("计算大运起运日期溢出：{birth}"))?;
-    let start_year = start_dt.year();
-    let sign = if forward { 1 } else { -1 };
-
-    let mut steps = Vec::with_capacity(10);
-    for k in 0..10u32 {
-        let gz = month_gz.next(sign * (k as i32 + 1));
-        let hidden_ten_gods = hidden_stems(gz.branch)
-            .iter()
-            .map(|h| ten_god(day_stem, h.stem).name().to_string())
-            .collect();
-        let step_start_age = start_age + k * 10;
-        let step_end_age = step_start_age + 10;
-        let step_start_year = start_year + (k * 10) as i32;
-        let step_start_date = format_date_offset(start_dt, k as i32 * 120);
-        let step_end_date = format_date_offset(start_dt, (k as i32 + 1) * 120);
-        steps.push(DayunStep {
-            gan_zhi: gz.name(),
-            stem_ten_god: ten_god(day_stem, gz.stem).name().to_string(),
-            hidden_ten_gods,
-            nayin: gz.nayin().to_string(),
-            start_age: step_start_age,
-            end_age: step_end_age,
-            start_year: step_start_year,
-            end_year: step_start_year + 10,
-            start_date: step_start_date,
-            end_date: step_end_date,
-        });
-    }
-
-    Ok(DayunInfo {
-        direction: if forward {
-            "顺行".to_string()
-        } else {
-            "逆行".to_string()
-        },
-        start_age_years: years,
-        start_age_months: months,
-        start_age_days: days,
-        start_year,
-        start_date: start_dt.format("%Y-%m-%d").to_string(),
-        basis: format!(
-            "{}年{}，{}；阳男阴女顺行、阴男阳女逆行；三天折一年",
-            year_gz.stem,
-            if yang_year { "阳" } else { "阴" },
-            gender.name()
-        ),
-        steps,
-    })
-}
-
-fn format_date_offset(base: NaiveDateTime, months: i32) -> String {
-    base.checked_add_months(chrono::Months::new(months.max(0) as u32))
-        .map(|dt| dt.format("%Y-%m-%d").to_string())
-        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -1192,7 +897,7 @@ mod tests {
             strength.remove("breakdown");
         }
         let decoded: Chart = serde_json::from_value(value).unwrap();
-        assert_eq!(decoded.schema_version, CHART_SCHEMA_VERSION);
+        assert_eq!(decoded.schema_version, 1);
         assert!(decoded.qisha.is_none());
         assert!(decoded.pattern_analysis.is_none());
         assert_eq!(decoded.input.strength_method, StrengthMethod::Simple);

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 pub const PILLAR_LABELS: [&str; 4] = ["年", "月", "日", "时"];
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct Relation {
     /// 关系类型：天干五合、天干相冲、地支六合、地支六冲、地支六害、三合、三会、三刑、相刑、自刑。
     pub kind: String,
@@ -19,6 +19,25 @@ pub struct Relation {
     pub branches: Vec<String>,
     /// 传统合化/会方的结果五行（未判成化/成局条件）。
     pub result: Option<String>,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
+    /// 关系细节与柱位依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+fn relation_plain(kind: &str) -> &'static str {
+    match kind {
+        "天干五合" => "两股力量有相互吸引、合作的倾向，但是否真正合化还要看条件和全局。",
+        "天干相冲" => "观念或立场容易正面碰撞，沟通时先分清目标和情绪。",
+        "地支六合" => "两个宫位之间容易形成连接或牵绊，合作与关系议题更突出。",
+        "地支六冲" => "对应领域容易出现变动、迁移或拉扯，先稳住节奏再调整。",
+        "地支六害" => "关系里容易有隐性摩擦或误会，重要约定尽量说清楚。",
+        "三合" | "三会" => "多方力量汇聚成一股合力，相关主题更容易集中显现。",
+        "三刑" | "相刑" | "自刑" => "内在或人际容易出现反复纠结和摩擦，宜用规则和沟通化解。",
+        _ => "这组干支之间存在互动，具体影响需要结合全局喜忌参考。",
+    }
 }
 
 fn first_position(branches: &[Branch; 4], target: Branch) -> Option<usize> {
@@ -60,6 +79,16 @@ pub fn analyze(pillars: &[GanZhi; 4]) -> Vec<Relation> {
     analyze_three_punishments(&branches, &mut out);
     analyze_zi_mao_punishment(&branches, &mut out);
     analyze_self_punishments(&branches, &mut out);
+    for relation in &mut out {
+        relation.plain = relation_plain(&relation.kind).to_string();
+        let positions = relation
+            .positions
+            .iter()
+            .map(|index| PILLAR_LABELS[*index].to_string())
+            .collect::<Vec<_>>()
+            .join("、");
+        relation.evidence = vec![relation.detail.clone(), format!("涉及柱位：{positions}")];
+    }
     out
 }
 
@@ -81,6 +110,7 @@ fn analyze_stem_relations(stems: &[Stem; 4], out: &mut Vec<Relation>) {
                     stems: vec![stems[i].name().to_string(), stems[j].name().to_string()],
                     branches: vec![],
                     result: Some(format!("{}合", wx.name())),
+                    ..Default::default()
                 });
             }
             if stem_clash(stems[i], stems[j]) {
@@ -94,6 +124,7 @@ fn analyze_stem_relations(stems: &[Stem; 4], out: &mut Vec<Relation>) {
                     stems: vec![stems[i].name().to_string(), stems[j].name().to_string()],
                     branches: vec![],
                     result: None,
+                    ..Default::default()
                 });
             }
         }
@@ -119,6 +150,7 @@ fn push_branch_pair(
         stems: vec![],
         branches: vec![a.name().to_string(), b.name().to_string()],
         result: None,
+        ..Default::default()
     });
 }
 
@@ -161,6 +193,7 @@ fn push_triplet_relation(
         stems: vec![],
         branches: names,
         result: Some(result),
+        ..Default::default()
     });
 }
 
@@ -201,6 +234,7 @@ fn analyze_three_punishments(branches: &[Branch; 4], out: &mut Vec<Relation>) {
                 stems: vec![],
                 branches: names,
                 result: Some(format!("{label}三刑")),
+                ..Default::default()
             });
         } else {
             analyze_partial_punishments(out, branches, label, set);
@@ -240,6 +274,7 @@ fn analyze_partial_punishments(
                     Branch(targets[1]).name().to_string(),
                 ],
                 result: Some(format!("{label}三刑")),
+                ..Default::default()
             });
         }
     }
@@ -262,6 +297,7 @@ fn analyze_zi_mao_punishment(branches: &[Branch; 4], out: &mut Vec<Relation>) {
         stems: vec![],
         branches: vec!["子".to_string(), "卯".to_string()],
         result: Some("子卯相刑".to_string()),
+        ..Default::default()
     });
 }
 
@@ -280,6 +316,7 @@ fn analyze_self_punishments(branches: &[Branch; 4], out: &mut Vec<Relation>) {
                 stems: vec![],
                 branches: vec![Branch(raw).name().to_string()],
                 result: None,
+                ..Default::default()
             });
         }
     }

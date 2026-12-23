@@ -8,9 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::ganzhi::*;
 use crate::geju::PatternInfo;
 use crate::shensha;
-
-const PILLAR_NAMES: [&str; 4] = ["年", "月", "日", "时"];
-const WEIGHT_THRESHOLD: u32 = 60;
+use crate::ten_god_match::{Matches, PILLAR_NAMES, WEIGHT_THRESHOLD, hits};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct QishaAnalysis {
@@ -24,6 +22,12 @@ pub struct QishaAnalysis {
     pub risks: Vec<QishaRisk>,
     pub summary: String,
     pub note: String,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
+    /// 七杀位置等依据。
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -34,6 +38,9 @@ pub struct ControlCandidate {
     pub level: String,
     pub evidence: Vec<String>,
     pub note: Option<String>,
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -41,66 +48,9 @@ pub struct QishaRisk {
     pub code: String,
     pub label: String,
     pub evidence: Vec<String>,
-}
-
-#[derive(Clone, Debug, Default)]
-struct Matches {
-    visible: Vec<(usize, Stem)>,
-    hidden: Vec<(usize, Branch, HiddenStem)>,
-}
-
-impl Matches {
-    fn is_empty(&self) -> bool {
-        self.visible.is_empty() && self.hidden.is_empty()
-    }
-
-    fn transparent(&self) -> bool {
-        !self.visible.is_empty()
-    }
-
-    fn hidden_weight(&self) -> u32 {
-        self.hidden
-            .iter()
-            .map(|(_, _, hidden)| hidden.weight as u32)
-            .sum()
-    }
-
-    fn has_main_root(&self) -> bool {
-        self.hidden
-            .iter()
-            .any(|(_, _, hidden)| hidden.role == "本气")
-    }
-
-    fn level(&self) -> &'static str {
-        level_for(
-            self.transparent(),
-            self.has_main_root(),
-            self.hidden_weight(),
-        )
-    }
-
-    fn evidence(&self, day_stem: Stem) -> Vec<String> {
-        let mut out = Vec::new();
-        for (index, stem) in &self.visible {
-            out.push(format!(
-                "{}干{}({})",
-                PILLAR_NAMES[*index],
-                stem,
-                ten_god(day_stem, *stem).name()
-            ));
-        }
-        for (index, branch, hidden) in &self.hidden {
-            out.push(format!(
-                "{}支{}{}藏{}({})",
-                PILLAR_NAMES[*index],
-                branch,
-                hidden.role,
-                hidden.stem,
-                ten_god(day_stem, hidden.stem).name()
-            ));
-        }
-        out
-    }
+    /// 白话说明。
+    #[serde(default)]
+    pub plain: String,
 }
 
 struct AnalysisContext<'a> {
@@ -113,36 +63,6 @@ struct AnalysisContext<'a> {
     yin: Matches,
     official: Matches,
     wealth: Matches,
-}
-
-fn level_for(transparent: bool, has_main_root: bool, hidden_weight: u32) -> &'static str {
-    if transparent && (has_main_root || hidden_weight >= WEIGHT_THRESHOLD) {
-        "有力"
-    } else if transparent || hidden_weight >= WEIGHT_THRESHOLD {
-        "有气"
-    } else if hidden_weight > 0 {
-        "微弱"
-    } else {
-        "无"
-    }
-}
-
-fn collect_matches<F>(gzs: &[GanZhi; 4], day_stem: Stem, predicate: F) -> Matches
-where
-    F: Fn(TenGod) -> bool,
-{
-    let mut matches = Matches::default();
-    for (index, gz) in gzs.iter().enumerate() {
-        if index != 2 && predicate(ten_god(day_stem, gz.stem)) {
-            matches.visible.push((index, gz.stem));
-        }
-        for hidden in hidden_stems(gz.branch) {
-            if predicate(ten_god(day_stem, hidden.stem)) {
-                matches.hidden.push((index, gz.branch, *hidden));
-            }
-        }
-    }
-    matches
 }
 
 fn is_combined_away(gzs: &[GanZhi; 4], matches: &Matches) -> bool {
@@ -204,6 +124,7 @@ fn build_candidates(ctx: &AnalysisContext<'_>, pian_yin_present: bool) -> Vec<Co
             level: shishen.level().to_string(),
             evidence: shishen.evidence(day_stem),
             note: shishen_note(ctx.gzs, ctx.strength_label, shishen, pian_yin_present),
+            plain: candidate_plain("食神制杀").to_string(),
         });
     }
     if !shangguan.is_empty() {
@@ -219,13 +140,15 @@ fn build_candidates(ctx: &AnalysisContext<'_>, pian_yin_present: bool) -> Vec<Co
                 level: shangguan.level().to_string(),
                 evidence: shangguan.evidence(day_stem),
                 note,
+                plain: candidate_plain("伤官制杀").to_string(),
             });
         } else {
-            let level = if shangguan.has_main_root() || qisha.has_main_root() {
-                "有力"
-            } else {
-                "有气"
-            };
+            let level =
+                if shangguan.has_main_root() || shangguan.hidden_weight() >= WEIGHT_THRESHOLD {
+                    "有力"
+                } else {
+                    "有气"
+                };
             let mut evidence = pairs;
             evidence.extend(shangguan.evidence(day_stem));
             candidates.push(ControlCandidate {
@@ -233,6 +156,7 @@ fn build_candidates(ctx: &AnalysisContext<'_>, pian_yin_present: bool) -> Vec<Co
                 level: level.to_string(),
                 evidence,
                 note: Some("只标合绊/合制，不判真化".to_string()),
+                plain: candidate_plain("伤官合杀").to_string(),
             });
         }
     }
@@ -247,6 +171,7 @@ fn build_candidates(ctx: &AnalysisContext<'_>, pian_yin_present: bool) -> Vec<Co
             level: yin.level().to_string(),
             evidence: yin.evidence(day_stem),
             note,
+            plain: candidate_plain("印绶化杀").to_string(),
         });
     }
     let yangren = yang_ren_evidence(ctx.gzs, day_stem);
@@ -256,6 +181,7 @@ fn build_candidates(ctx: &AnalysisContext<'_>, pian_yin_present: bool) -> Vec<Co
             level: "有力".to_string(),
             evidence: yangren,
             note: Some("羊刃只论阳干；地支见刃列为有力".to_string()),
+            plain: candidate_plain("羊刃驾杀").to_string(),
         });
     }
     candidates
@@ -275,11 +201,37 @@ fn yang_ren_evidence(gzs: &[GanZhi; 4], day_stem: Stem) -> Vec<String> {
         .collect()
 }
 
+fn candidate_plain(method: &str) -> &'static str {
+    match method {
+        "食神制杀" => "用技能、作品和稳定输出去应对压力，往往比硬扛更有效。",
+        "伤官制杀" => "用点子、表达和突破去化解压力，但要注意方式，别让锋芒变成冲突。",
+        "伤官合杀" => "用灵活表达和方案把压力“合住”，适合以沟通、创意换取空间。",
+        "印绶化杀" => "用学习、平台、资质或贵人把压力接住，先补足底气和资源。",
+        "羊刃驾杀" => "用自身行动力和决断力扛住压力，适合目标清晰、规则明确的场景。",
+        _ => "这是一种应对压力的参考方式，需结合全局与行运判断。",
+    }
+}
+
+fn risk_plain(code: &str) -> &'static str {
+    match code {
+        "no_control" => "命里的压力暂时缺少缓冲，建议提升专业能力、寻找靠谱平台和伙伴分担。",
+        "kill_heavy_body_light" => "外部要求偏重而自身底气偏弱，容易感到消耗，先稳住节奏和基本盘。",
+        "wealth_assists_kill" => "资源或目标反而在放大压力，留意别让忙乱和过度承担消耗自己。",
+        "official_mixed" => "规则要求与竞争压力同时出现，容易多头应付，需要分清主次和边界。",
+        "food_and_seal" => {
+            "表达、技能与学习、依靠两种应对方式同时存在，先看哪边更有力，避免互相牵制。"
+        }
+        "over_control" => "应对压力的手段偏多，可能把本来能借力的部分压得过紧，需要留出空间。",
+        _ => "这里提示的是需要留意的风险方向，只作参考，不作绝对判断。",
+    }
+}
+
 fn risk(code: &str, label: &str, evidence: Vec<String>) -> QishaRisk {
     QishaRisk {
         code: code.to_string(),
         label: label.to_string(),
         evidence,
+        plain: risk_plain(code).to_string(),
     }
 }
 
@@ -445,15 +397,15 @@ pub fn analyze(
         return None;
     }
     let day_stem = gzs[2].stem;
-    let qisha = collect_matches(gzs, day_stem, |god| god == TenGod::QiSha);
-    let shishen = collect_matches(gzs, day_stem, |god| god == TenGod::ShiShen);
-    let shangguan = collect_matches(gzs, day_stem, |god| god == TenGod::ShangGuan);
-    let yin = collect_matches(gzs, day_stem, |god| {
+    let qisha = hits(gzs, day_stem, |god| god == TenGod::QiSha);
+    let shishen = hits(gzs, day_stem, |god| god == TenGod::ShiShen);
+    let shangguan = hits(gzs, day_stem, |god| god == TenGod::ShangGuan);
+    let yin = hits(gzs, day_stem, |god| {
         matches!(god, TenGod::ZhengYin | TenGod::PianYin)
     });
-    let pian_yin = collect_matches(gzs, day_stem, |god| god == TenGod::PianYin);
-    let official = collect_matches(gzs, day_stem, |god| god == TenGod::ZhengGuan);
-    let wealth = collect_matches(gzs, day_stem, |god| {
+    let pian_yin = hits(gzs, day_stem, |god| god == TenGod::PianYin);
+    let official = hits(gzs, day_stem, |god| god == TenGod::ZhengGuan);
+    let wealth = hits(gzs, day_stem, |god| {
         matches!(god, TenGod::ZhengCai | TenGod::PianCai)
     });
 
@@ -482,8 +434,37 @@ pub fn analyze(
         risks,
         summary: String::new(),
         note,
+        plain: String::new(),
+        evidence: Vec::new(),
     };
     analysis.summary = build_summary(&analysis);
+    let control_plain = if analysis.candidates.is_empty() {
+        "应对压力的方式暂未见特别突出的组合。".to_string()
+    } else {
+        analysis
+            .candidates
+            .iter()
+            .map(|item| item.plain.as_str())
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    let risk_plain_text = if analysis.risks.is_empty() {
+        "暂时未见明显风险提示。".to_string()
+    } else {
+        analysis
+            .risks
+            .iter()
+            .map(|item| item.plain.as_str())
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    analysis.plain =
+        format!("这张盘的压力与竞争感较明显。应对上：{control_plain}需要留意：{risk_plain_text}");
+    analysis.evidence = if analysis.qisha_positions.is_empty() {
+        vec!["月令七杀本气".to_string()]
+    } else {
+        analysis.qisha_positions.clone()
+    };
     Some(analysis)
 }
 
@@ -563,6 +544,40 @@ mod tests {
         assert!(labels.contains(&"财党杀"));
         assert!(labels.contains(&"食伤与印并存"));
         assert!(analysis.summary.contains("七杀格参考"));
+    }
+
+    #[test]
+    fn shangguan_combine_is_not_always_strong() {
+        // 乙日酉月：月令酉本气辛为七杀，年干丙伤官与辛七杀合；丙无根，不应一律判有力
+        let gzs = [gz("丙子"), gz("辛酉"), gz("乙丑"), gz("辛亥")];
+        let pattern = geju::determine_pattern(&gzs);
+        assert_eq!(pattern.name, "七杀格");
+        let analysis = analyze(&gzs, "偏弱", &pattern).unwrap();
+        let combine = analysis
+            .candidates
+            .iter()
+            .find(|c| c.method == "伤官合杀")
+            .expect("应有伤官合杀候选");
+        assert_eq!(combine.level, "有气");
+    }
+
+    #[test]
+    fn official_mixed_and_over_control_risks() {
+        // 甲日申月七杀，年干庚七杀、时干辛正官 → 官杀混杂
+        let mixed = [gz("庚申"), gz("甲申"), gz("甲子"), gz("辛未")];
+        let pattern = geju::determine_pattern(&mixed);
+        assert_eq!(pattern.name, "七杀格");
+        let analysis = analyze(&mixed, "偏弱", &pattern).unwrap();
+        assert!(analysis.official_mixed);
+        assert!(analysis.risks.iter().any(|r| r.label == "官杀混杂"));
+
+        // 甲日申月七杀藏而不透，食伤多处 → 制杀偏过（疑似）
+        let over = [gz("甲寅"), gz("甲申"), gz("甲子"), gz("丙寅")];
+        let pattern = geju::determine_pattern(&over);
+        assert_eq!(pattern.name, "七杀格");
+        let analysis = analyze(&over, "偏弱", &pattern).unwrap();
+        assert!(!analysis.transparent);
+        assert!(analysis.risks.iter().any(|r| r.label == "制杀偏过（疑似）"));
     }
 
     #[test]

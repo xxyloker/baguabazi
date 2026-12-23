@@ -52,7 +52,7 @@ fn default_enabled() -> bool {
     true
 }
 
-fn lookup_fact<'a>(facts: &'a Value, path: &str) -> Option<&'a Value> {
+pub(crate) fn lookup_fact<'a>(facts: &'a Value, path: &str) -> Option<&'a Value> {
     if path.is_empty() {
         return None;
     }
