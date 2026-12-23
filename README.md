@@ -270,6 +270,15 @@ ln -sf /usr/lib/x86_64-linux-gnu/libxkbcommon-x11.so.0 .cargo/lib/libxkbcommon-x
 
 如果系统已安装 `libxkbcommon-dev` / `libfontconfig1-dev`，也可以直接安装开发包而不使用上述绕过。
 
+## 发布
+
+推送 `v*` 标签会触发 `Release` 工作流，自动构建并创建 GitHub Release，附带：
+
+- `baguabazi-linux-x86_64.tar.gz`
+- `baguabazi-windows-x86_64.zip`
+
+发行包不包含任何 SQLite 数据库或本机记录文件；数据库在首次 `db setup` 时创建于用户数据目录。
+
 ## 免责声明
 
 本项目属于传统文化/命理规则的工程化整理，所有批语、旺衰/格局/用神参考与真太阳时换算仅供文化研究与娱乐参考，不构成任何决策依据；命理并非科学预测。
