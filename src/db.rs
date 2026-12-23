@@ -32,9 +32,16 @@ pub fn default_dsn() -> String {
     {
         return dsn;
     }
-    let user = std::env::var("USER").unwrap_or_else(|_| "postgres".to_string());
-    // 默认走本机 Unix socket（Debian/Ubuntu 默认路径）
-    format!("host=/var/run/postgresql user={user} dbname=baguabazi")
+    let user = std::env::var("USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .unwrap_or_else(|_| "postgres".to_string());
+    // Linux 默认走本机 Unix socket；Windows 走本机 TCP。
+    let host = if cfg!(target_os = "windows") {
+        "host=localhost"
+    } else {
+        "host=/var/run/postgresql"
+    };
+    format!("{host} user={user} dbname=baguabazi")
 }
 
 pub fn connect(dsn: Option<&str>) -> Result<Client> {
