@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install GPUI Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+            libwayland-dev libx11-dev libxcb1-dev libxcb-render0-dev \
+            libxcb-shm0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-xkb-dev libxcb-xinput-dev libxkbfile-dev libxrandr-dev \
+            libxi-dev libxrender-dev libgl1-mesa-dev libegl1-mesa-dev
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Package Linux bundle
+        run: |
+          mkdir -p dist
+          cp target/release/baguabazi dist/
+          cp -r assets scripts README.md dist/
+          tar -czf baguabazi-linux-x86_64.tar.gz -C dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-bundle
+          path: baguabazi-linux-x86_64.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release --locked
+
+      - name: Package Windows bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/baguabazi.exe dist/
+          Copy-Item -Recurse assets dist/assets
+          Copy-Item scripts/baguabazi-gui.bat dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath baguabazi-windows-x86_64.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-bundle
+          path: baguabazi-windows-x86_64.zip
+
+  publish:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-bundle
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-bundle
+          path: dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            dist/baguabazi-linux-x86_64.tar.gz \
+            dist/baguabazi-windows-x86_64.zip \
+            --title "八卦八字 ${{ github.ref_name }}" \
+            --generate-notes
