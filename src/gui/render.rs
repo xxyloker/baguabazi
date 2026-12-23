@@ -532,6 +532,18 @@ fn render_judgments(palette: &Palette, result: &GuiResult) -> AnyElement {
             .bg(rgb(palette.card_bg))
             .child(item.title.clone())
             .child(div().text_sm().child(item.text.clone()));
+        if !item.explain.is_empty() {
+            card = card.child(
+                div()
+                    .mt_1()
+                    .p_2()
+                    .rounded_md()
+                    .bg(rgb(palette.bg))
+                    .text_sm()
+                    .text_color(rgb(palette.ink))
+                    .child(format!("白话讲解：{}", item.explain)),
+            );
+        }
         if let Some(source) = &item.source {
             card = card.child(
                 div()

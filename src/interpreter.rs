@@ -12,6 +12,8 @@ pub struct MatchedJudgment {
     pub title: String,
     /// 已渲染占位符的正文。
     pub text: String,
+    /// 已渲染占位符的白话讲解（可能为空）。
+    pub explain: String,
     pub source: Option<String>,
     pub source_type: String,
     pub priority: i32,
@@ -28,6 +30,7 @@ pub fn match_rules(rules: &[JudgmentRule], facts: &Value) -> Vec<MatchedJudgment
             category: rule.category.clone(),
             title: rule.title.clone(),
             text: render_text(&rule.text, facts),
+            explain: render_text(&rule.explain, facts),
             source: rule.source.clone(),
             source_type: rule.source_type.clone(),
             priority: rule.priority,
@@ -71,6 +74,7 @@ mod tests {
                 title: "甲".into(),
                 condition: json!({"fact":"day_stem","op":"eq","value":"甲"}),
                 text: "日主{day_stem}".into(),
+                explain: "甲木像大树".into(),
                 source: Some("test".into()),
                 source_type: "compiled".into(),
                 priority: 10,
@@ -84,6 +88,7 @@ mod tests {
                 title: "桃花".into(),
                 condition: json!({"fact":"shensha","op":"contains","value":"桃花"}),
                 text: "带桃花".into(),
+                explain: "桃花代表人缘与吸引力".into(),
                 source: None,
                 source_type: "compiled".into(),
                 priority: 20,
@@ -96,5 +101,6 @@ mod tests {
         assert_eq!(matched.len(), 2);
         assert_eq!(matched[0].code, "r2"); // priority 更高
         assert_eq!(matched[1].text, "日主甲");
+        assert_eq!(matched[1].explain, "甲木像大树");
     }
 }

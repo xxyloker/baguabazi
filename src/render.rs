@@ -287,6 +287,9 @@ pub fn judgments_to_text(matched: &[MatchedJudgment]) -> String {
         for item in items {
             let _ = writeln!(out, "◆ {}（{}）", item.title, item.code);
             let _ = writeln!(out, "  {}", item.text);
+            if !item.explain.is_empty() {
+                let _ = writeln!(out, "  白话：{}", item.explain);
+            }
             if let Some(source) = &item.source {
                 let _ = writeln!(out, "  —— {}（{}）", source, item.source_type);
             }

@@ -1,5 +1,6 @@
 //! GPUI 桌面界面（基于 gpui-kit / gpui-component）。
 
+mod help;
 mod place_picker;
 mod render;
 mod theme;
@@ -112,6 +113,7 @@ pub struct BaziApp {
     boundary: BoundaryChoice,
     midnight_next_day: bool,
     result: Option<GuiResult>,
+    show_help: bool,
     records: Vec<db::ChartRecord>,
     error: Option<SharedString>,
     saved_message: Option<SharedString>,
@@ -142,6 +144,7 @@ impl BaziApp {
             boundary: BoundaryChoice::ZiChu,
             midnight_next_day: false,
             result: None,
+            show_help: false,
             records: Vec::new(),
             error: None,
             saved_message: None,
@@ -414,6 +417,19 @@ impl BaziApp {
                         this.save_current(cx);
                     })),
             )
+            .child(
+                Button::new("help-toggle")
+                    .secondary()
+                    .label(if self.show_help {
+                        "收起帮助"
+                    } else {
+                        "怎么看八字"
+                    })
+                    .on_click(cx.listener(|this, _event, _window, cx| {
+                        this.show_help = !this.show_help;
+                        cx.notify();
+                    })),
+            )
             .into_any_element()
     }
 
@@ -487,6 +503,9 @@ impl BaziApp {
     fn render_body(&self, cx: &mut Context<Self>) -> AnyElement {
         let palette = self.palette();
         let mut content: Vec<AnyElement> = Vec::new();
+        if self.show_help {
+            content.push(help::render_help(&palette));
+        }
         match &self.result {
             Some(result) => content.push(render_result(&palette, result)),
             None => content.push(

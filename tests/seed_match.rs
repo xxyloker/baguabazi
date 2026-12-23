@@ -14,6 +14,10 @@ fn embedded_seed_matches_known_chart() {
     let facts = baguabazi::facts::build_facts(&chart);
     let rules = db::load_seed_rules().unwrap();
     assert_eq!(rules.len(), 105, "种子批语库条数应保持 105");
+    assert!(
+        rules.iter().all(|rule| !rule.explain.trim().is_empty()),
+        "每条批语都应提供白话讲解"
+    );
 
     let matched = interpreter::match_rules(&rules, &facts);
     let codes: Vec<&str> = matched.iter().map(|item| item.code.as_str()).collect();

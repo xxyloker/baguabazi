@@ -25,6 +25,9 @@ pub struct JudgmentRule {
     #[serde(default)]
     pub condition: Value,
     pub text: String,
+    /// 白话文讲解，便于非专业读者理解原批语。
+    #[serde(default)]
+    pub explain: String,
     #[serde(default)]
     pub source: Option<String>,
     #[serde(default = "default_source_type")]

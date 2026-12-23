@@ -12,7 +12,7 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
   - 神煞：天乙贵人、文昌、驿马、桃花、华盖、将星、羊刃、禄神、天德/月德、孤辰寡宿、魁罡、金舆、太极贵人、红鸾天喜、天医、劫煞、空亡等
   - 五行力量统计与日主旺衰粗评、月令本气取格、喜用神参考（启发式，仅供初筛）
   - 真太阳时：按经度差 + 均时差校正（NOAA 近似式），节气边界同步换算到同一时制
-- **批语库**：105 条内置规则存在 PostgreSQL，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`）
+- **批语库**：105 条内置规则存在 PostgreSQL，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`），每条批语均附白话文讲解
 - **排盘记录**：可保存/列出/删除排盘记录（`chart_records`），界面支持保存当前排盘与点击历史记录载入
 - **CLI**：`paipan`（只看盘）、`db`（迁移/灌库/查询/记录）、`judge`（排盘 + 批语，可 `--save`）
 - **GPUI 桌面界面**：`gui` 启动原生窗口（日期时间选择器、省→市联动自动填经度、性别/换日规则切换、四柱/格局用神/五行/神煞/大运/批语、保存与历史记录）
@@ -81,10 +81,10 @@ baguabazi gui
 
 ## 数据库结构
 
-迁移脚本：`migrations/001_init.sql`、`migrations/002_places.sql`
+迁移脚本：`migrations/001_init.sql`、`migrations/002_places.sql`、`migrations/003_judgment_explain.sql`
 
 - `judgment_rules`：批语规则
-  - `code` 唯一键；`category`、`title`、`condition`(JSONB)、`text`、`source`、`source_type`、`priority`、`enabled`、`tags`(JSONB)
+  - `code` 唯一键；`category`、`title`、`condition`(JSONB)、`text`、`explain`（白话讲解）、`source`、`source_type`、`priority`、`enabled`、`tags`(JSONB)
 - `chart_records`：排盘记录（`input_datetime`、`gender`、`day_boundary`、`chart` JSONB、`created_at`）
 - `provinces` / `cities`：34 个省级行政区与 388 个城市中心点经纬度，用于界面省市联动和真太阳时经度填充
 
@@ -160,6 +160,7 @@ src/
   places.rs       省级行政区/城市经纬度数据与回退读取
   render.rs       终端文本渲染
   gui/mod.rs      GPUI 应用状态与窗口
+  gui/help.rs     界面内置“怎么看八字”帮助
   gui/place_picker.rs 省市联动选择器与经度回填
   gui/render.rs   界面区块渲染
   gui/theme.rs    浅色/深色配色
@@ -168,6 +169,7 @@ src/
   main.rs         入口（调用 cli::run）
 migrations/001_init.sql
 migrations/002_places.sql
+migrations/003_judgment_explain.sql
 data/judgments.json
 data/cities.json
 assets/icon.svg
@@ -190,6 +192,8 @@ tests/
 - 子正换日时可选“晚子时时干按次日日干起”
 - 系统图标：黑底白线的先天八卦太极盘（`assets/icon.svg` / `assets/icon.png`）；运行 `scripts/install-desktop.sh` 安装 XDG 桌面图标、多尺寸图标与启动器入口
 - 显示四柱、藏干十神、纳音、十二长生、旬空、五行条形图、旺衰粗评、格局与用神参考、刑冲合害、神煞、大运与数据库批语
+- 每条批语下方展示「白话讲解」；CLI 的 `judge` 输出同步展示
+- 操作区提供「怎么看八字」帮助按钮，展开四柱、日主旺衰、五行、十神、格局用神、神煞、大运、批语与常见误区的阅读指南
 - “保存当前排盘”写入 `chart_records`；“历史记录”列表可点击载入之前的排盘
 
 界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写 PostgreSQL（需先 `db init && db seed`），数据库不可用时省市列表回退到内置数据。

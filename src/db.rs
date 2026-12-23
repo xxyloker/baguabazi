@@ -56,6 +56,10 @@ pub fn init_schema(client: &mut Client) -> Result<()> {
             "002_places.sql",
             include_str!("../migrations/002_places.sql"),
         ),
+        (
+            "003_judgment_explain.sql",
+            include_str!("../migrations/003_judgment_explain.sql"),
+        ),
     ] {
         client
             .batch_execute(sql)
@@ -79,13 +83,14 @@ pub fn seed_rules(client: &mut Client, rules: &[JudgmentRule]) -> Result<usize> 
         let tags = serde_json::to_value(&rule.tags).context("序列化 tags 失败")?;
         tx.execute(
             "INSERT INTO judgment_rules
-                (code, category, title, condition, text, source, source_type, priority, enabled, tags, updated_at)
-             VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10::jsonb, now())
+                (code, category, title, condition, text, explain, source, source_type, priority, enabled, tags, updated_at)
+             VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11::jsonb, now())
              ON CONFLICT (code) DO UPDATE SET
                 category = EXCLUDED.category,
                 title = EXCLUDED.title,
                 condition = EXCLUDED.condition,
                 text = EXCLUDED.text,
+                explain = EXCLUDED.explain,
                 source = EXCLUDED.source,
                 source_type = EXCLUDED.source_type,
                 priority = EXCLUDED.priority,
@@ -98,6 +103,7 @@ pub fn seed_rules(client: &mut Client, rules: &[JudgmentRule]) -> Result<usize> 
                 &rule.title,
                 condition,
                 &rule.text,
+                &rule.explain,
                 &rule.source,
                 &rule.source_type,
                 &rule.priority,
@@ -206,14 +212,14 @@ pub fn find_city(client: &mut Client, province: &str, city: &str) -> Result<Opti
 pub fn load_rules(client: &mut Client, category: Option<&str>) -> Result<Vec<JudgmentRule>> {
     let rows = match category {
         Some(category) => client.query(
-            "SELECT id, code, category, title, condition, text, source, source_type, priority, enabled, tags
+            "SELECT id, code, category, title, condition, text, explain, source, source_type, priority, enabled, tags
              FROM judgment_rules
              WHERE category = $1
              ORDER BY priority DESC, code ASC",
             &[&category],
         )?,
         None => client.query(
-            "SELECT id, code, category, title, condition, text, source, source_type, priority, enabled, tags
+            "SELECT id, code, category, title, condition, text, explain, source, source_type, priority, enabled, tags
              FROM judgment_rules
              ORDER BY priority DESC, code ASC",
             &[],
@@ -232,6 +238,7 @@ pub fn load_rules(client: &mut Client, category: Option<&str>) -> Result<Vec<Jud
             title: row.get("title"),
             condition,
             text: row.get("text"),
+            explain: row.get("explain"),
             source: row.get::<_, Option<String>>("source"),
             source_type: row.get("source_type"),
             priority: row.get("priority"),
