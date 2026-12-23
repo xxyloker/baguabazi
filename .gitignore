@@ -2,3 +2,8 @@
 .env
 .cargo/lib
 doc/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

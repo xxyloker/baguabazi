@@ -104,6 +104,16 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - name: Install GPUI Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev \
+            libwayland-dev libx11-dev libxcb1-dev libxcb-render0-dev \
+            libxcb-shm0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-xkb-dev libxcb-xinput-dev libxkbfile-dev libxrandr-dev \
+            libxi-dev libxrender-dev libgl1-mesa-dev libegl1-mesa-dev
+
       - uses: Swatinem/rust-cache@v2
 
       - name: Test PostgreSQL backend
