@@ -8,7 +8,7 @@ mod widgets;
 
 use std::sync::Arc;
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use gpui_kit::base::InteractiveElementExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -22,7 +22,7 @@ use gpui_kit::{
     Window, WindowBounds, WindowDecorations, WindowOptions, div, px, rgb, size,
 };
 
-use crate::bazi::{self, ChartOptions, DayBoundary, Gender};
+use crate::bazi::{self, ChartOptions, DayBoundary, Gender, StrengthMethod};
 use crate::db;
 use crate::interpreter::{self, MatchedJudgment};
 
@@ -111,6 +111,7 @@ pub struct BaziApp {
     places: place_picker::PlaceSelects,
     gender: GenderChoice,
     boundary: BoundaryChoice,
+    strength_method: StrengthMethod,
     midnight_next_day: bool,
     result: Option<GuiResult>,
     show_help: bool,
@@ -142,6 +143,7 @@ impl BaziApp {
             places,
             gender: GenderChoice::Male,
             boundary: BoundaryChoice::ZiChu,
+            strength_method: StrengthMethod::Simple,
             midnight_next_day: false,
             result: None,
             show_help: false,
@@ -244,6 +246,7 @@ impl BaziApp {
             DayBoundary::Midnight => BoundaryChoice::Midnight,
         };
         self.midnight_next_day = chart.input.midnight_hour_from_next_day;
+        self.strength_method = chart.input.strength_method;
 
         let datetime_text = chart.input.datetime.clone();
         let longitude_text = chart
@@ -316,6 +319,7 @@ impl BaziApp {
             day_boundary: boundary,
             midnight_hour_from_next_day: self.midnight_next_day,
             longitude,
+            strength_method: self.strength_method,
         };
         let chart = match bazi::compute_chart_from_str(&datetime, gender, &options) {
             Ok(chart) => chart,
@@ -433,10 +437,35 @@ impl BaziApp {
             .into_any_element()
     }
 
+    fn render_strength_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        StrengthMethod::ALL
+            .into_iter()
+            .map(|choice| {
+                let id = match choice {
+                    StrengthMethod::Simple => "strength-simple",
+                    StrengthMethod::Weighted => "strength-weighted",
+                };
+                let button = Button::new(id).label(choice.name()).compact();
+                let button = if self.strength_method == choice {
+                    button.primary()
+                } else {
+                    button.secondary()
+                };
+                button
+                    .on_click(cx.listener(move |this, _event, _window, cx| {
+                        this.strength_method = choice;
+                        cx.notify();
+                    }))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
     fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
         let palette = self.palette();
         let gender_buttons = self.render_gender_buttons(cx);
         let boundary_buttons = self.render_boundary_buttons(cx);
+        let strength_buttons = self.render_strength_buttons(cx);
 
         let mut fields: Vec<AnyElement> = vec![field(
             &palette,
@@ -465,6 +494,11 @@ impl BaziApp {
                 &palette,
                 "换日规则",
                 div().flex().gap_2().children(boundary_buttons),
+            ),
+            field(
+                &palette,
+                "旺衰算法",
+                div().flex().gap_2().children(strength_buttons),
             ),
         ]);
 
@@ -679,9 +713,7 @@ impl BaziApp {
 
 fn match_judgments(chart: &bazi::Chart, dsn: Option<&str>) -> Result<Vec<MatchedJudgment>> {
     let facts = crate::facts::build_facts(chart);
-    let mut client = db::connect(dsn)?;
-    let rules = db::load_rules(&mut client, None)
-        .context("读取批语规则失败；请先运行：baguabazi db init && baguabazi db seed")?;
+    let rules = db::load_rules_fallback(dsn, None)?;
     Ok(interpreter::match_rules(&rules, &facts))
 }
 

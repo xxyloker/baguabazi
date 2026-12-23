@@ -13,7 +13,7 @@ fn embedded_seed_matches_known_chart() {
     .unwrap();
     let facts = baguabazi::facts::build_facts(&chart);
     let rules = db::load_seed_rules().unwrap();
-    assert_eq!(rules.len(), 105, "种子批语库条数应保持 105");
+    assert_eq!(rules.len(), 112, "种子批语库条数应保持 112");
     assert!(
         rules.iter().all(|rule| !rule.explain.trim().is_empty()),
         "每条批语都应提供白话讲解"
@@ -70,4 +70,55 @@ fn embedded_seed_matches_2024_chart() {
     assert!(codes.contains(&"day_master_jia_classic"));
     assert!(codes.contains(&"ten_god_shishen"));
     assert!(codes.contains(&"pattern_jianlu"));
+}
+
+#[test]
+fn qisha_analysis_and_rules_match_golden_charts() {
+    let rules = db::load_seed_rules().unwrap();
+
+    // 2000-08-14 12:00：庚辰 甲申 甲辰 庚午，七杀格偏弱，有伤官制杀/印绶化杀候选
+    let chart = bazi::compute_chart_from_str(
+        "2000-08-14 12:00",
+        Some(Gender::Male),
+        &ChartOptions::default(),
+    )
+    .unwrap();
+    let analysis = chart.qisha.as_ref().expect("应为七杀格并输出制化分析");
+    assert!(
+        analysis
+            .candidates
+            .iter()
+            .any(|c| c.method == "伤官制杀" && c.level == "有气")
+    );
+    let facts = baguabazi::facts::build_facts(&chart);
+    let matched = interpreter::match_rules(&rules, &facts);
+    let codes: Vec<&str> = matched.iter().map(|item| item.code.as_str()).collect();
+    assert!(codes.contains(&"qisha_analysis_summary"));
+    assert!(codes.contains(&"qisha_control_shangguan"));
+    assert!(codes.contains(&"qisha_kill_heavy"));
+
+    // 1982-03-17 22:02：壬戌 癸卯 己亥 乙亥，七杀格偏弱，无有力制化
+    let chart = bazi::compute_chart_from_str(
+        "1982-03-17 22:02",
+        Some(Gender::Male),
+        &ChartOptions::default(),
+    )
+    .unwrap();
+    let analysis = chart.qisha.as_ref().expect("应为七杀格并输出制化分析");
+    assert!(analysis.risks.iter().any(|risk| risk.label == "无制无化"));
+    let facts = baguabazi::facts::build_facts(&chart);
+    let matched = interpreter::match_rules(&rules, &facts);
+    let codes: Vec<&str> = matched.iter().map(|item| item.code.as_str()).collect();
+    assert!(codes.contains(&"qisha_analysis_summary"));
+    assert!(codes.contains(&"qisha_no_control"));
+}
+
+#[test]
+fn non_qisha_chart_has_no_qisha_analysis() {
+    let chart =
+        bazi::compute_chart_from_str("2000-01-01 00:00", None, &ChartOptions::default()).unwrap();
+    assert!(chart.qisha.is_none());
+    let facts = baguabazi::facts::build_facts(&chart);
+    assert_eq!(facts["qisha_control_methods"], serde_json::json!([]));
+    assert_eq!(facts["qisha_has_control"], serde_json::json!(false));
 }

@@ -25,6 +25,8 @@ pub fn chart_to_text(chart: &Chart) -> String {
     write_pillars(&mut out, chart);
     write_day_master(&mut out, chart);
     write_geju_yongshen(&mut out, chart);
+    write_qisha(&mut out, chart);
+    write_pattern_analysis(&mut out, chart);
     write_wuxing_strength(&mut out, chart);
     write_relations(&mut out, chart);
     write_shensha(&mut out, chart);
@@ -139,6 +141,80 @@ fn write_geju_yongshen(out: &mut String, chart: &Chart) {
     let _ = writeln!(out);
 }
 
+fn write_qisha(out: &mut String, chart: &Chart) {
+    let Some(qisha) = &chart.qisha else {
+        return;
+    };
+    let _ = writeln!(out, "== 七杀制化（参考） ==");
+    let _ = writeln!(out, "七杀位置：{}", join_or_dash(&qisha.qisha_positions));
+    let _ = writeln!(
+        out,
+        "透干：{} | 官杀混杂：{}",
+        if qisha.transparent { "是" } else { "否" },
+        if qisha.official_mixed { "是" } else { "否" }
+    );
+    if qisha.candidates.is_empty() {
+        let _ = writeln!(out, "制化候选：（无）");
+    } else {
+        let _ = writeln!(out, "制化候选：");
+        for candidate in &qisha.candidates {
+            let _ = writeln!(
+                out,
+                "  - {}（{}）：{}",
+                candidate.method,
+                candidate.level,
+                candidate.evidence.join("；")
+            );
+            if let Some(note) = &candidate.note {
+                let _ = writeln!(out, "    注意：{note}");
+            }
+        }
+    }
+    if qisha.risks.is_empty() {
+        let _ = writeln!(out, "风险提示：（无明显提示）");
+    } else {
+        let _ = writeln!(out, "风险提示：");
+        for item in &qisha.risks {
+            let _ = writeln!(out, "  - {}：{}", item.label, item.evidence.join("；"));
+        }
+    }
+    let _ = writeln!(out, "摘要：{}", qisha.summary);
+    let _ = writeln!(out, "说明：{}", qisha.note);
+    let _ = writeln!(out);
+}
+
+fn write_pattern_analysis(out: &mut String, chart: &Chart) {
+    let Some(analysis) = &chart.pattern_analysis else {
+        return;
+    };
+    let _ = writeln!(out, "== 格局成破提示（参考） ==");
+    let _ = writeln!(out, "{}", analysis.summary);
+    let _ = writeln!(out, "有利提示：");
+    if analysis.supports.is_empty() {
+        let _ = writeln!(out, "  （无）");
+    } else {
+        for item in &analysis.supports {
+            let _ = writeln!(out, "  - {}：{}", item.label, item.evidence.join("；"));
+            if let Some(note) = &item.note {
+                let _ = writeln!(out, "    注意：{note}");
+            }
+        }
+    }
+    let _ = writeln!(out, "风险提示：");
+    if analysis.risks.is_empty() {
+        let _ = writeln!(out, "  （无）");
+    } else {
+        for item in &analysis.risks {
+            let _ = writeln!(out, "  - {}：{}", item.label, item.evidence.join("；"));
+            if let Some(note) = &item.note {
+                let _ = writeln!(out, "    注意：{note}");
+            }
+        }
+    }
+    let _ = writeln!(out, "说明：{}", analysis.note);
+    let _ = writeln!(out);
+}
+
 fn write_wuxing_strength(out: &mut String, chart: &Chart) {
     let _ = writeln!(out, "== 五行 ==");
     let mut score_parts = Vec::new();
@@ -226,6 +302,30 @@ fn write_solar_terms(out: &mut String, chart: &Chart) {
     let _ = writeln!(out);
 }
 
+pub fn liunian_to_text(info: &crate::liunian::LiunianInfo) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "== 流年（{}） ==", info.year);
+    let _ = writeln!(
+        out,
+        "流年干支：{} | 约 {} 岁 | 所在大运：{}{}",
+        info.gan_zhi,
+        info.age_approx,
+        info.dayun_gan_zhi.as_deref().unwrap_or("—"),
+        info.dayun_range
+            .as_ref()
+            .map(|range| format!("（{range}）"))
+            .unwrap_or_default()
+    );
+    if info.relations.is_empty() {
+        let _ = writeln!(out, "与日柱关系：无明显冲合");
+    } else {
+        let _ = writeln!(out, "与日柱关系：{}", info.relations.join("、"));
+    }
+    let _ = writeln!(out, "说明：{}", info.note);
+    let _ = writeln!(out);
+    out
+}
+
 fn write_dayun(out: &mut String, chart: &Chart) {
     let _ = writeln!(out, "== 大运 ==");
     match &chart.dayun {
@@ -235,23 +335,30 @@ fn write_dayun(out: &mut String, chart: &Chart) {
         Some(dayun) => {
             let _ = writeln!(
                 out,
-                "方向：{} | 起运：{}岁{}个月{}天 | 起运年份：{}",
+                "方向：{} | 起运：{}岁{}个月{}天 | 起运日期：{}（{}年）",
                 dayun.direction,
                 dayun.start_age_years,
                 dayun.start_age_months,
                 dayun.start_age_days,
+                if dayun.start_date.is_empty() {
+                    dayun.start_year.to_string()
+                } else {
+                    dayun.start_date.clone()
+                },
                 dayun.start_year
             );
             let _ = writeln!(out, "依据：{}", dayun.basis);
             for step in &dayun.steps {
                 let _ = writeln!(
                     out,
-                    "  {}  {}-{}岁  {}-{}  天干十神：{}  藏干十神：{}  纳音：{}",
+                    "  {}  {}-{}岁  {}-{}  {}~{}  天干十神：{}  藏干十神：{}  纳音：{}",
                     step.gan_zhi,
                     step.start_age,
                     step.end_age,
                     step.start_year,
                     step.end_year,
+                    step.start_date,
+                    step.end_date,
                     step.stem_ten_god,
                     step.hidden_ten_gods.join("、"),
                     step.nayin
@@ -291,7 +398,11 @@ pub fn judgments_to_text(matched: &[MatchedJudgment]) -> String {
                 let _ = writeln!(out, "  白话：{}", item.explain);
             }
             if let Some(source) = &item.source {
-                let _ = writeln!(out, "  —— {}（{}）", source, item.source_type);
+                let _ = writeln!(
+                    out,
+                    "  —— {}（{} · 优先级 {}）",
+                    source, item.source_type, item.priority
+                );
             }
         }
     }

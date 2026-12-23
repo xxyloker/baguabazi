@@ -105,7 +105,7 @@ fn lu_shen_target(stem: Stem) -> Branch {
     }
 }
 
-fn yang_ren_target(stem: Stem) -> Option<Branch> {
+pub(crate) fn yang_ren_target(stem: Stem) -> Option<Branch> {
     match stem.0 {
         0 => Some(Branch(3)),     // 甲卯
         2 | 4 => Some(Branch(6)), // 丙戊午

@@ -7,6 +7,10 @@ use std::collections::BTreeSet;
 
 pub fn build_facts(chart: &Chart) -> Value {
     let mut f = Map::new();
+    f.insert(
+        "schema_version".to_string(),
+        json!(crate::bazi::CHART_SCHEMA_VERSION),
+    );
     let gzs = chart.pillars.gan_zhi();
     let day_stem = gzs[2].stem;
 
@@ -16,6 +20,8 @@ pub fn build_facts(chart: &Chart) -> Value {
     insert_sequence_facts(&mut f, chart);
     insert_ten_god_facts(&mut f, chart);
     insert_relation_shensha_facts(&mut f, chart);
+    insert_qisha_facts(&mut f, chart);
+    insert_pattern_analysis_facts(&mut f, chart);
     insert_wuxing_strength_facts(&mut f, chart);
     insert_xunkong_dayun_facts(&mut f, chart, &gzs);
     Value::Object(f)
@@ -203,6 +209,64 @@ fn insert_relation_shensha_facts(f: &mut Map<String, Value>, chart: &Chart) {
     );
 }
 
+fn insert_qisha_facts(f: &mut Map<String, Value>, chart: &Chart) {
+    let Some(qisha) = &chart.qisha else {
+        f.insert("qisha_control_methods".to_string(), json!([]));
+        f.insert("qisha_has_control".to_string(), json!(false));
+        f.insert("qisha_risks".to_string(), json!([]));
+        f.insert("qisha_official_mixed".to_string(), json!(false));
+        f.insert("qisha_transparent".to_string(), json!(false));
+        f.insert("qisha_positions".to_string(), json!([]));
+        f.insert("qisha_summary".to_string(), json!(""));
+        return;
+    };
+    let methods: Vec<String> = qisha
+        .candidates
+        .iter()
+        .map(|candidate| candidate.method.clone())
+        .collect();
+    let has_control = qisha
+        .candidates
+        .iter()
+        .any(|candidate| matches!(candidate.level.as_str(), "有力" | "有气"));
+    let risks: Vec<String> = qisha.risks.iter().map(|item| item.label.clone()).collect();
+    f.insert("qisha_control_methods".to_string(), json!(methods));
+    f.insert("qisha_has_control".to_string(), json!(has_control));
+    f.insert("qisha_risks".to_string(), json!(risks));
+    f.insert(
+        "qisha_official_mixed".to_string(),
+        json!(qisha.official_mixed),
+    );
+    f.insert("qisha_transparent".to_string(), json!(qisha.transparent));
+    f.insert("qisha_positions".to_string(), json!(qisha.qisha_positions));
+    f.insert("qisha_summary".to_string(), json!(qisha.summary));
+}
+
+fn insert_pattern_analysis_facts(f: &mut Map<String, Value>, chart: &Chart) {
+    let Some(analysis) = &chart.pattern_analysis else {
+        f.insert("pattern_analysis_supports".to_string(), json!([]));
+        f.insert("pattern_analysis_risks".to_string(), json!([]));
+        f.insert("pattern_analysis_summary".to_string(), json!(""));
+        return;
+    };
+    let supports: Vec<String> = analysis
+        .supports
+        .iter()
+        .map(|item| item.label.clone())
+        .collect();
+    let risks: Vec<String> = analysis
+        .risks
+        .iter()
+        .map(|item| item.label.clone())
+        .collect();
+    f.insert("pattern_analysis_supports".to_string(), json!(supports));
+    f.insert("pattern_analysis_risks".to_string(), json!(risks));
+    f.insert(
+        "pattern_analysis_summary".to_string(),
+        json!(analysis.summary),
+    );
+}
+
 fn insert_wuxing_strength_facts(f: &mut Map<String, Value>, chart: &Chart) {
     f.insert("missing_elements".to_string(), json!(chart.wuxing.missing));
     f.insert(
@@ -226,6 +290,13 @@ fn insert_wuxing_strength_facts(f: &mut Map<String, Value>, chart: &Chart) {
     f.insert(
         "day_master_supports".to_string(),
         json!(chart.strength.supports),
+    );
+    insert_str(f, "strength_method", &chart.strength.method);
+    f.insert("strength_de_di".to_string(), json!(chart.strength.de_di));
+    f.insert("strength_de_shi".to_string(), json!(chart.strength.de_shi));
+    f.insert(
+        "strength_breakdown".to_string(),
+        json!(chart.strength.breakdown),
     );
 }
 

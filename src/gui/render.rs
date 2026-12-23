@@ -8,15 +8,21 @@ use super::theme::Palette;
 use super::widgets::section;
 
 pub(super) fn render_result(palette: &Palette, result: &GuiResult) -> AnyElement {
-    div()
+    let mut root = div()
         .flex()
         .flex_col()
         .gap_3()
         .child(render_summary(palette, result))
         .child(render_pillars(palette, result))
         .child(render_wuxing(palette, result))
-        .child(render_geju(palette, result))
-        .child(render_relations(palette, result))
+        .child(render_geju(palette, result));
+    if result.chart.qisha.is_some() {
+        root = root.child(render_qisha(palette, result));
+    }
+    if result.chart.pattern_analysis.is_some() {
+        root = root.child(render_pattern_analysis(palette, result));
+    }
+    root.child(render_relations(palette, result))
         .child(render_shensha(palette, result))
         .child(render_dayun(palette, result))
         .child(render_judgments(palette, result))
@@ -257,19 +263,14 @@ fn render_wuxing(palette: &Palette, result: &GuiResult) -> AnyElement {
         .flex_col()
         .gap_1()
         .child(div().child(format!(
-            "旺衰粗评：{}（评分 {:.2}）",
-            strength.label, strength.score
+            "旺衰：{}（{}，评分 {:.2}）",
+            strength.label, strength.method, strength.score
         )))
         .child(
             div()
                 .text_sm()
                 .text_color(rgb(palette.muted))
-                .child(format!(
-                    "得令：{} ｜ 有根支：{} ｜ 天干帮扶：{}",
-                    if strength.de_ling { "是" } else { "否" },
-                    strength.roots,
-                    strength.supports
-                )),
+                .child(strength.breakdown.join(" ｜ ")),
         )
         .child(
             div()
@@ -357,6 +358,135 @@ fn render_geju(palette: &Palette, result: &GuiResult) -> AnyElement {
     )
 }
 
+fn render_qisha(palette: &Palette, result: &GuiResult) -> AnyElement {
+    let Some(qisha) = &result.chart.qisha else {
+        return section(
+            palette,
+            "七杀制化（参考）",
+            div()
+                .text_sm()
+                .text_color(rgb(palette.muted))
+                .child("非七杀格，无此分析。"),
+        );
+    };
+    let candidates = qisha.candidates.iter().map(|candidate| {
+        let mut text = format!("{}（{}）", candidate.method, candidate.level);
+        if !candidate.evidence.is_empty() {
+            text.push_str(&format!("：{}", candidate.evidence.join("；")));
+        }
+        if let Some(note) = &candidate.note {
+            text.push_str(&format!("（{note}）"));
+        }
+        div().text_sm().child(text)
+    });
+    let risks = qisha.risks.iter().map(|item| {
+        let detail = if item.evidence.is_empty() {
+            item.label.clone()
+        } else {
+            format!("{}：{}", item.label, item.evidence.join("；"))
+        };
+        div().text_sm().child(detail)
+    });
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(palette.muted))
+                .child(format!(
+                    "七杀位置：{} ｜ 透干：{} ｜ 官杀混杂：{}",
+                    qisha.qisha_positions.join("、"),
+                    if qisha.transparent { "是" } else { "否" },
+                    if qisha.official_mixed { "是" } else { "否" }
+                )),
+        )
+        .child(div().text_sm().child(qisha.summary.clone()))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child("制化候选：")
+                .children(candidates),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child("风险提示：")
+                .children(risks),
+        )
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(palette.muted))
+                .child(qisha.note.clone()),
+        );
+    section(palette, "七杀制化（参考）", body)
+}
+
+fn render_pattern_analysis(palette: &Palette, result: &GuiResult) -> AnyElement {
+    let Some(analysis) = &result.chart.pattern_analysis else {
+        return section(
+            palette,
+            "格局成破提示（参考）",
+            div().text_sm().text_color(rgb(palette.muted)).child("无"),
+        );
+    };
+    let lines = analysis
+        .supports
+        .iter()
+        .map(|item| {
+            let evidence = if item.evidence.is_empty() {
+                String::new()
+            } else {
+                format!("：{}", item.evidence.join("；"))
+            };
+            let note = item
+                .note
+                .as_ref()
+                .map(|note| format!("（{note}）"))
+                .unwrap_or_default();
+            div()
+                .text_sm()
+                .child(format!("有利·{}{}{}", item.label, evidence, note))
+        })
+        .chain(analysis.risks.iter().map(|item| {
+            let evidence = if item.evidence.is_empty() {
+                String::new()
+            } else {
+                format!("：{}", item.evidence.join("；"))
+            };
+            let note = item
+                .note
+                .as_ref()
+                .map(|note| format!("（{note}）"))
+                .unwrap_or_default();
+            div()
+                .text_sm()
+                .child(format!("风险·{}{}{}", item.label, evidence, note))
+        }));
+    section(
+        palette,
+        "格局成破提示（参考）",
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(div().text_sm().child(analysis.summary.clone()))
+            .children(lines)
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(palette.muted))
+                    .child(analysis.note.clone()),
+            ),
+    )
+}
+
 fn render_relations(palette: &Palette, result: &GuiResult) -> AnyElement {
     let relations = &result.chart.relations;
     if relations.is_empty() {
@@ -430,11 +560,16 @@ fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
         .flex_col()
         .gap_1()
         .child(div().text_sm().child(format!(
-            "方向：{} ｜ 起运：{} 岁 {} 个月 {} 天（约 {} 年）",
+            "方向：{} ｜ 起运：{} 岁 {} 个月 {} 天（{}，{} 年）",
             dayun.direction,
             dayun.start_age_years,
             dayun.start_age_months,
             dayun.start_age_days,
+            if dayun.start_date.is_empty() {
+                "—"
+            } else {
+                dayun.start_date.as_str()
+            },
             dayun.start_year
         )))
         .child(
@@ -463,7 +598,13 @@ fn render_dayun(palette: &Palette, result: &GuiResult) -> AnyElement {
                     .child(format!(
                         "{}-{} 岁 · {}-{}",
                         step.start_age, step.end_age, step.start_year, step.end_year
-                    )),
+                    ))
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(rgb(palette.muted))
+                            .child(format!("{} ~ {}", step.start_date, step.end_date)),
+                    ),
             )
             .child(
                 div()
@@ -549,7 +690,10 @@ fn render_judgments(palette: &Palette, result: &GuiResult) -> AnyElement {
                 div()
                     .text_sm()
                     .text_color(rgb(palette.muted))
-                    .child(format!("—— {}（{}）", source, item.source_type)),
+                    .child(format!(
+                        "—— {}（{} · 优先级 {}）",
+                        source, item.source_type, item.priority
+                    )),
             );
         }
         children.push(card.into_any_element());

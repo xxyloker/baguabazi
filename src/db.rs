@@ -49,23 +49,58 @@ pub fn connect(dsn: Option<&str>) -> Result<Client> {
     })
 }
 
-pub fn init_schema(client: &mut Client) -> Result<()> {
-    for (name, sql) in [
-        ("001_init.sql", include_str!("../migrations/001_init.sql")),
-        (
-            "002_places.sql",
-            include_str!("../migrations/002_places.sql"),
-        ),
-        (
-            "003_judgment_explain.sql",
-            include_str!("../migrations/003_judgment_explain.sql"),
-        ),
-    ] {
+const MIGRATIONS: [(&str, &str); 3] = [
+    ("001_init.sql", include_str!("../migrations/001_init.sql")),
+    (
+        "002_places.sql",
+        include_str!("../migrations/002_places.sql"),
+    ),
+    (
+        "003_judgment_explain.sql",
+        include_str!("../migrations/003_judgment_explain.sql"),
+    ),
+];
+
+/// 创建/升级表结构：只执行尚未记录在 `schema_migrations` 中的迁移。
+pub fn init_schema(client: &mut Client) -> Result<usize> {
+    client
+        .batch_execute(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version    TEXT PRIMARY KEY,
+                applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )",
+        )
+        .context("创建 schema_migrations 失败")?;
+    let mut applied_count = 0;
+    for (version, sql) in MIGRATIONS {
+        let already = client
+            .query_opt(
+                "SELECT 1 FROM schema_migrations WHERE version = $1",
+                &[&version],
+            )?
+            .is_some();
+        if already {
+            continue;
+        }
         client
             .batch_execute(sql)
-            .with_context(|| format!("执行 migrations/{name} 失败"))?;
+            .with_context(|| format!("执行 migrations/{version} 失败"))?;
+        client.execute(
+            "INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING",
+            &[&version],
+        )?;
+        applied_count += 1;
     }
-    Ok(())
+    Ok(applied_count)
+}
+
+/// 当前已记录的迁移版本。
+pub fn applied_migrations(client: &mut Client) -> Result<Vec<String>> {
+    let rows = client.query(
+        "SELECT version FROM schema_migrations ORDER BY version",
+        &[],
+    )?;
+    Ok(rows.iter().map(|row| row.get("version")).collect())
 }
 
 pub fn load_seed_rules() -> Result<Vec<JudgmentRule>> {
@@ -207,6 +242,19 @@ pub fn find_city(client: &mut Client, province: &str, city: &str) -> Result<Opti
         longitude: row.get("longitude"),
         latitude: row.get("latitude"),
     }))
+}
+
+pub fn load_rules_fallback(dsn: Option<&str>, category: Option<&str>) -> Result<Vec<JudgmentRule>> {
+    if let Ok(mut client) = connect(dsn)
+        && let Ok(rules) = load_rules(&mut client, category)
+    {
+        return Ok(rules);
+    }
+    let mut rules = load_seed_rules()?;
+    if let Some(category) = category {
+        rules.retain(|rule| rule.category == category);
+    }
+    Ok(rules)
 }
 
 pub fn load_rules(client: &mut Client, category: Option<&str>) -> Result<Vec<JudgmentRule>> {

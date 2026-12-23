@@ -10,12 +10,15 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
   - 大运：阳男阴女顺行 / 阴男阳女逆行，三天折一年，10 步大运
   - 刑冲合害：天干五合/相冲、地支六合/六冲/六害、三合、三会、三刑、相刑、自刑
   - 神煞：天乙贵人、文昌、驿马、桃花、华盖、将星、羊刃、禄神、天德/月德、孤辰寡宿、魁罡、金舆、太极贵人、红鸾天喜、天医、劫煞、空亡等
-  - 五行力量统计与日主旺衰粗评、月令本气取格、喜用神参考（启发式，仅供初筛）
+  - 五行力量统计与日主旺衰（简单粗评 / 加权粗评，含得令/得地/得势分项）、月令本气取格、喜用神参考（启发式，仅供初筛）
+  - 七杀格制化分析：食神/伤官/合杀/印绶/羊刃候选、档位、依据与风险提示
+  - 其他格局成破提示：正官、财、印、食神、伤官、建禄、羊刃、月劫的候选与风险
+  - 大运精确到交运日期；支持 `--year` 流年查询
   - 真太阳时：按经度差 + 均时差校正（NOAA 近似式），节气边界同步换算到同一时制
-- **批语库**：105 条内置规则存在 PostgreSQL，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`），每条批语均附白话文讲解
+- **批语库**：112 条内置规则存在 PostgreSQL，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`），每条批语均附白话文讲解；数据库不可用时自动回退内置规则
 - **排盘记录**：可保存/列出/删除排盘记录（`chart_records`），界面支持保存当前排盘与点击历史记录载入
-- **CLI**：`paipan`（只看盘）、`db`（迁移/灌库/查询/记录）、`judge`（排盘 + 批语，可 `--save`）
-- **GPUI 桌面界面**：`gui` 启动原生窗口（日期时间选择器、省→市联动自动填经度、性别/换日规则切换、四柱/格局用神/五行/神煞/大运/批语、保存与历史记录）
+- **CLI**：`paipan`（只看盘）、`db`（迁移/灌库/校验/导入导出/记录）、`judge`（排盘 + 批语，可 `--save` / `--markdown` / `--json`）
+- **GPUI 桌面界面**：`gui` 启动原生窗口（日期时间选择器、省→市联动自动填经度、性别/换日/旺衰算法切换、四柱/格局用神/七杀制化/格局提示/五行/神煞/大运/批语、保存与历史记录）
 
 ## 依赖
 
@@ -28,8 +31,10 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
 ```bash
 createdb baguabazi
 
-cargo run -- db init
-cargo run -- db seed
+# 一条命令完成建表 + 灌入内置批语库与省市坐标
+cargo run -- db setup
+
+# 也可分开执行：cargo run -- db init && cargo run -- db seed
 
 # 命令行排盘
 cargo run -- paipan --datetime "2000-01-01 00:00" --gender 男
@@ -62,15 +67,21 @@ cargo run -- --dsn "host=127.0.0.1 user=postgres dbname=baguabazi" db stats
 ```text
 baguabazi paipan --datetime "YYYY-MM-DD HH:MM" [--gender 男|女]
                  [--day-boundary zichu|midnight] [--midnight-next-day-stem]
-                 [--longitude 116.4] [--json]
-baguabazi db init | seed | stats
+                 [--longitude 116.4] [--strength-method simple|weighted]
+                 [--year 2026] [--json|--markdown]
+baguabazi db setup | init | seed | stats | validate-rules
 baguabazi db rules [--category 日主] [--json]
+baguabazi db export-rules <path>
+baguabazi db import-rules <path>
 baguabazi db records [--limit 20] [--json]
 baguabazi db delete-record <id>
 baguabazi judge --datetime "YYYY-MM-DD HH:MM" [--gender 男|女] [--category 十神]
-                [--longitude 116.4] [--save] [--json]
+                [--longitude 116.4] [--strength-method simple|weighted]
+                [--year 2026] [--save] [--json|--markdown]
 baguabazi gui
 ```
+
+`judge` 在 PostgreSQL 不可用时会回退到内置 `data/judgments.json`（`--save` 仍需要数据库）。
 
 时间默认按**北京时间（东八区）民用时**理解；提供 `--longitude`（东经为正）后启用**真太阳时**校正（经度差 + 均时差）。生时换算与节气时刻使用同一时制，因此立春/交节边界的年月柱判断不受影响；日柱/时柱按校正后的本地真太阳时确定。
 
@@ -81,7 +92,7 @@ baguabazi gui
 
 ## 数据库结构
 
-迁移脚本：`migrations/001_init.sql`、`migrations/002_places.sql`、`migrations/003_judgment_explain.sql`
+迁移脚本：`migrations/001_init.sql`、`migrations/002_places.sql`、`migrations/003_judgment_explain.sql`；迁移记录在 `schema_migrations` 表中，已执行的脚本不会重复执行。
 
 - `judgment_rules`：批语规则
   - `code` 唯一键；`category`、`title`、`condition`(JSONB)、`text`、`explain`（白话讲解）、`source`、`source_type`、`priority`、`enabled`、`tags`(JSONB)
@@ -90,7 +101,7 @@ baguabazi gui
 
 种子文件：
 
-- `data/judgments.json`（105 条；编译时嵌入，`db seed` 按 `code` upsert）
+- `data/judgments.json`（112 条；编译时嵌入，`db seed` / `db import-rules` 按 `code` upsert）
 - `data/cities.json`（省市坐标；编译时嵌入，`db seed` 按省名/城市名 upsert）
 
 ## 条件 DSL
@@ -120,7 +131,10 @@ baguabazi gui
 `five_elements_scores`、`five_elements_counts`、`season`、`day_master_strength`、`day_master_strength_score`、
 `pattern`、`pattern_ten_god`、`pattern_basis`、`pattern_transparent`、`favorable_elements`、`unfavorable_elements`、
 `primary_favorable_element`、`tiaohou_element`、`day_life_stage`、`time_basis`、`longitude`、`true_solar_datetime`、
-`empty_branches`、`empty_hits`、`gender`、`dayun_direction`、`dayun_pillars`、`nayin`、`lunar_date` 等。
+`strength_method`、`strength_de_di`、`strength_de_shi`、`strength_breakdown`、
+`qisha_control_methods`、`qisha_has_control`、`qisha_risks`、`qisha_official_mixed`、`qisha_transparent`、
+`qisha_positions`、`qisha_summary`、`pattern_analysis_supports`、`pattern_analysis_risks`、`pattern_analysis_summary`、
+`schema_version`、`empty_branches`、`empty_hits`、`gender`、`dayun_direction`、`dayun_pillars`、`nayin`、`lunar_date` 等。
 
 文本中可用 `{fact}` 占位符，如 `日主{day_stem}`，匹配时会自动渲染。
 
@@ -132,11 +146,16 @@ baguabazi gui
 - 换日规则：`zichu` 下 23:00 后日柱与农历日期均按次日计算，避免盘面与农历不一致
 - 真太阳时：`经度差 = (经度 - 120°) × 4 分钟`；均时差采用 NOAA 近似式（误差约 ±0.3 分钟量级），详见 `src/true_solar.rs`
 - 格局与喜用神：采用月令本气取格 + 旺衰/调候启发式（`src/geju.rs`）；建禄/羊刃按日主禄刃位优先判定；已标注为参考结论，不等同于完整命理判断
-- 批语规则：内置与数据库规则加载时校验条件 DSL 结构，非法条件直接报错，避免拼写错误静默匹配全部
+- 七杀制化（`src/qisha.rs`）与格局成破提示（`src/pattern_analysis.rs`）：均为启发式候选 + 证据，不下成格/破格绝对结论
+- 旺衰可切换简单粗评 / 加权粗评；加权粗评按藏干权重并考虑六冲、六合折算
+- 批语规则：内置与数据库规则加载时校验条件 DSL 结构、source_type 与 code 唯一性；非法条件直接报错；`db validate-rules` 可做分类覆盖率与粗粒度冲突检测
+- 离线模式：数据库不可用时 `judge` 与 GUI 自动回退内置批语库；排盘、批语均可离线运行，历史记录保存/删除仍通过本地 PostgreSQL
+- CI：`.github/workflows/ci.yml` 在推送和 PR 时运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`，并构建 Linux release 包
+- 隐私：历史记录仅保存在本机 PostgreSQL，可用 `db records` 查看、`db delete-record <id>` 删除；规则可用 `db export-rules` / `db import-rules` 导入导出
 - 测试：
-  - 单元测试：干支/藏干/十神/纳音/长生/空亡表，五行统计，大运起运日期，神煞，条件 DSL 与校验，格局/用神/建禄羊刃，真太阳时，节气边界与无效年份，内置省市坐标校验等（44 个）
+  - 单元测试：干支/藏干/十神/纳音/长生/空亡表，五行统计，大运起运日期，神煞，条件 DSL 与校验/冲突检测，格局/用神/建禄羊刃/七杀制化/格局提示，旺衰切换，流年，真太阳时，节气边界与无效年份，内置省市坐标校验等（57 个）
   - `tests/cross_check.rs`：与 `lunar-rs` 的 `EightChar` 对拍约 7680 组日期/时辰（21×12×3×5×2 + 61×2），覆盖 1950–2050 抽样、立春边界、23 点换日两种流派
-  - `tests/seed_match.rs`：内置 105 条种子规则端到端匹配
+  - `tests/seed_match.rs`：内置 112 条种子规则端到端匹配、七杀制化黄金命例与非七杀格兼容
 
 ```bash
 cargo test
@@ -150,6 +169,9 @@ src/
   solar_terms.rs  节气时刻封装（基于 lunar-rs 的节令接口；支持经度/真太阳时换算）
   true_solar.rs   真太阳时（经度差 + 均时差）
   geju.rs         格局（月令本气法）与喜用神参考
+  qisha.rs        七杀格制化分析（候选/档位/证据/风险）
+  pattern_analysis.rs 通用格局成破提示
+  liunian.rs      流年查询
   relations.rs    四柱刑冲合害分析
   shensha.rs      神煞查表
   bazi.rs         排盘入口、大运、五行/旺衰
@@ -159,6 +181,7 @@ src/
   db.rs           PostgreSQL 读写、迁移与种子
   places.rs       省级行政区/城市经纬度数据与回退读取
   render.rs       终端文本渲染
+  report.rs       Markdown 报告渲染
   gui/mod.rs      GPUI 应用状态与窗口
   gui/help.rs     界面内置“怎么看八字”帮助
   gui/place_picker.rs 省市联动选择器与经度回填
@@ -171,6 +194,7 @@ migrations/001_init.sql
 migrations/002_places.sql
 migrations/003_judgment_explain.sql
 data/judgments.json
+.github/workflows/ci.yml
 data/cities.json
 assets/icon.svg
 assets/icon.png
@@ -188,15 +212,15 @@ tests/
 - 省份 / 城市下拉联动：选择城市后自动把市中心经度填入经度框（仍可手动修改），点“排盘并看批语”排盘
 - 经度留空则不算真太阳时；填入后按真太阳时校正
 - 城市坐标是行政中心近似值，仅用于真太阳时经度估算
-- 性别（男 / 女 / 不排大运）与换日规则（子初 23:00 / 子正 00:00）切换
+- 性别（男 / 女 / 不排大运）、换日规则（子初 23:00 / 子正 00:00）与旺衰算法（简单粗评 / 加权粗评）切换
 - 子正换日时可选“晚子时时干按次日日干起”
 - 系统图标：黑底白线的先天八卦太极盘（`assets/icon.svg` / `assets/icon.png`）；运行 `scripts/install-desktop.sh` 安装 XDG 桌面图标、多尺寸图标与启动器入口
-- 显示四柱、藏干十神、纳音、十二长生、旬空、五行条形图、旺衰粗评、格局与用神参考、刑冲合害、神煞、大运与数据库批语
+- 显示四柱、藏干十神、纳音、十二长生、旬空、五行条形图、旺衰分项、格局与用神、七杀制化/格局成破提示、刑冲合害、神煞、大运日期与数据库批语
 - 每条批语下方展示「白话讲解」；CLI 的 `judge` 输出同步展示
 - 操作区提供「怎么看八字」帮助按钮，展开四柱、日主旺衰、五行、十神、格局用神、神煞、大运、批语与常见误区的阅读指南
 - “保存当前排盘”写入 `chart_records`；“历史记录”列表可点击载入之前的排盘
 
-界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写 PostgreSQL（需先 `db init && db seed`），数据库不可用时省市列表回退到内置数据。
+界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写 PostgreSQL（需先 `db setup`），数据库不可用时批语与省市列表回退到内置数据，排盘与批语仍可离线查看（保存记录仍需数据库）。
 
 ### Linux 图形依赖
 

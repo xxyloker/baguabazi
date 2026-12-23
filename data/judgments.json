@@ -2013,5 +2013,203 @@
       "绝"
     ],
     "explain": "日主坐绝地，容易感到环境变动或压力大；并不等于全坏，适合借贵人、学习和长期规划来转圜。"
+  },
+  {
+    "code": "qisha_analysis_summary",
+    "category": "格局",
+    "title": "七杀格制化总览（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        }
+      ]
+    },
+    "text": "{qisha_summary}以上为启发式候选与风险提示，并非成格或破格的绝对断语。",
+    "explain": "先把七杀理解成竞争、规则或外部要求带来的压力。这里列出可能的制化方式和需要留意之处，只是启发式参考，不等于成格或破格。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_control_shishen",
+    "category": "格局",
+    "title": "七杀有食神制杀候选（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_control_methods",
+          "op": "contains",
+          "value": "食神制杀"
+        }
+      ]
+    },
+    "text": "命局见食神制杀候选：食神可理解为技能、表达与作品输出，用专业能力应对压力时更容易出成果；是否得力还要看食神透藏与日主强弱。",
+    "explain": "食神像是你的技能和作品输出。用它去应对七杀带来的压力，往往比硬扛更容易出成绩；但这只是候选，还要看食神有没有力。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_control_shangguan",
+    "category": "格局",
+    "title": "七杀有伤官制杀候选（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_control_methods",
+          "op": "contains",
+          "value": "伤官制杀"
+        }
+      ]
+    },
+    "text": "命局见伤官制杀候选：伤官可理解为创意、锋芒与表达力，用灵活办法化解压力时容易表现突出；日主偏弱时要注意别泄气太过。",
+    "explain": "伤官像是点子、表达和锋芒。用灵活的方式处理外部要求可能很出彩，但也容易顶撞规则或消耗自己，需要把握分寸。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_control_seal",
+    "category": "格局",
+    "title": "七杀有印绶化杀候选（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_control_methods",
+          "op": "contains",
+          "value": "印绶化杀"
+        }
+      ]
+    },
+    "text": "命局见印绶化杀候选：印星可理解为学习、平台、资质与贵人，用知识和靠山承接压力，七杀更容易转化为责任与地位。",
+    "explain": "印绶像是学习、证书、平台和贵人。面对压力时先补自己的能力、找到可依托的平台，往往比直接对抗更稳。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_control_yangren",
+    "category": "格局",
+    "title": "七杀有羊刃驾杀候选（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_control_methods",
+          "op": "contains",
+          "value": "羊刃驾杀"
+        }
+      ]
+    },
+    "text": "命局见羊刃驾杀候选：羊刃代表行动力与抗压冲劲，配合七杀更能担当攻坚任务；也要防脾气过刚、争强好胜与意外损伤。",
+    "explain": "羊刃像是胆量和冲劲。面对难题时敢上、能扛，但需要借规则和目标约束自己，避免变成硬碰硬。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_no_control",
+    "category": "格局",
+    "title": "七杀格无制无化提示（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "无制无化"
+        }
+      ]
+    },
+    "text": "七杀格见“无制无化”提示：七杀代表压力与竞争，若缺少食伤制杀、印绶化杀或羊刃驾杀的有力候选，容易长期硬扛；建议优先补技能、找平台与借力，并留意节奏和健康。",
+    "explain": "这不是说一定会出事，而是提醒压力可能缺少缓冲。可以优先提升专业能力、寻找靠谱平台和伙伴，别把所有压力都自己扛。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
+  },
+  {
+    "code": "qisha_kill_heavy",
+    "category": "格局",
+    "title": "七杀格杀重身轻提示（参考）",
+    "condition": {
+      "all": [
+        {
+          "fact": "pattern",
+          "op": "eq",
+          "value": "七杀格"
+        },
+        {
+          "fact": "qisha_risks",
+          "op": "contains",
+          "value": "杀重身轻"
+        }
+      ]
+    },
+    "text": "七杀格见“杀重身轻”提示：日主偏弱而七杀得令，压力感可能较明显；宜先稳固自身，借助学习、团队与可依靠的平台，不宜一次扛太多。",
+    "explain": "日主能量偏弱，外面的要求又比较多，容易觉得被推着走。先把自己的根基和节奏稳住，比一味硬撑更重要。",
+    "source": "七杀格制化启发式分析（v1）",
+    "source_type": "compiled",
+    "priority": 88,
+    "tags": [
+      "格局",
+      "七杀",
+      "参考"
+    ]
   }
 ]

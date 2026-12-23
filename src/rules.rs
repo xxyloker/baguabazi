@@ -257,9 +257,59 @@ fn validate_condition_at(condition: &Value, path: &str) -> Result<()> {
     Ok(())
 }
 
-/// 校验整批批语规则的条件结构。
+fn polarity(text: &str) -> Option<bool> {
+    let positive = ["吉", "喜", "宜", "有利", "顺", "吉星"];
+    let negative = ["凶", "忌", "不利", "破", "灾", "伤"];
+    let has_positive = positive.iter().any(|word| text.contains(word));
+    let has_negative = negative.iter().any(|word| text.contains(word));
+    match (has_positive, has_negative) {
+        (true, false) => Some(true),
+        (false, true) => Some(false),
+        _ => None,
+    }
+}
+
+/// 粗粒度冲突检测：同一条件、同一分类下，批语倾向一正一负时标出供人工复核。
+pub fn find_conflicts(rules: &[JudgmentRule]) -> Vec<(String, String)> {
+    use std::collections::BTreeMap;
+    let mut groups: BTreeMap<String, Vec<&JudgmentRule>> = BTreeMap::new();
+    for rule in rules.iter().filter(|rule| rule.enabled) {
+        let signature = serde_json::to_string(&rule.condition).unwrap_or_default();
+        groups.entry(signature).or_default().push(rule);
+    }
+    let mut conflicts = Vec::new();
+    for group in groups.values() {
+        for i in 0..group.len() {
+            for j in (i + 1)..group.len() {
+                let (a, b) = (group[i], group[j]);
+                if a.category != b.category {
+                    continue;
+                }
+                if let (Some(pa), Some(pb)) = (polarity(&a.text), polarity(&b.text))
+                    && pa != pb
+                {
+                    conflicts.push((a.code.clone(), b.code.clone()));
+                }
+            }
+        }
+    }
+    conflicts
+}
+
+/// 校验整批批语规则的条件结构、来源分类与 code 唯一性。
 pub fn validate_rules(rules: &[JudgmentRule]) -> Result<()> {
+    let mut codes = std::collections::BTreeSet::new();
     for rule in rules {
+        if !codes.insert(rule.code.as_str()) {
+            bail!("批语规则 code 重复：{}", rule.code);
+        }
+        if !matches!(rule.source_type.as_str(), "classic" | "compiled" | "user") {
+            bail!(
+                "批语规则 {} 的 source_type 非法：{}（可用 classic / compiled / user）",
+                rule.code,
+                rule.source_type
+            );
+        }
         validate_condition(&rule.condition)
             .with_context(|| format!("批语规则 {} 的条件非法", rule.code))?;
     }
@@ -439,6 +489,29 @@ mod tests {
             &json!({"fact":"shensha","op":"not_in","value":"桃花"}),
             &f
         ));
+    }
+
+    #[test]
+    fn detects_conflicting_rules_with_same_condition() {
+        let condition = json!({"fact":"day_stem","op":"eq","value":"甲"});
+        let make = |code: &str, text: &str| JudgmentRule {
+            id: None,
+            code: code.into(),
+            category: "日主".into(),
+            title: code.into(),
+            condition: condition.clone(),
+            text: text.into(),
+            explain: String::new(),
+            source: None,
+            source_type: "compiled".into(),
+            priority: 100,
+            enabled: true,
+            tags: vec![],
+        };
+        let rules = vec![make("a", "此格为吉"), make("b", "此格为凶")];
+        let conflicts = find_conflicts(&rules);
+        assert_eq!(conflicts.len(), 1);
+        assert_eq!(conflicts[0].0, "a");
     }
 
     #[test]
