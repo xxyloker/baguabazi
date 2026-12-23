@@ -1,6 +1,6 @@
 //! 省级行政区与地级市经纬度数据（用于界面省市联动与真太阳时经度填充）。
 //!
-//! 内置数据来自 `data/cities.json`，可由 `baguabazi db seed` 同步进 PostgreSQL；
+//! 内置数据来自 `data/cities.json`，可由 `baguabazi db seed` 同步进数据库（默认 SQLite，可选 PostgreSQL）；
 //! 界面优先读取数据库，数据库不可用或未灌库时回退到内置数据。
 
 use std::sync::OnceLock;

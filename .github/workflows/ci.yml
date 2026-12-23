@@ -83,3 +83,30 @@ jobs:
         with:
           name: baguabazi-windows-x86_64
           path: baguabazi-windows-x86_64.zip
+
+  postgres-optional:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baguabazi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test PostgreSQL backend
+        env:
+          BAGUABAZI_TEST_POSTGRES_DSN: host=localhost port=5432 user=postgres password=postgres dbname=baguabazi
+        run: cargo test --test postgres_optional

@@ -21,7 +21,7 @@ use crate::{copy_lint, db, gui, interpreter, liunian, render, report};
     long_about = None
 )]
 struct Cli {
-    /// PostgreSQL 连接串；默认读取 BAGUABAZI_DSN / DATABASE_URL，否则使用本机 socket 与当前用户连接 baguabazi 库
+    /// 存储连接串；默认本地 SQLite（BAGUABAZI_DB 可改路径）；sqlite:path 指定 SQLite，postgres:// 或 host=... 启用 PostgreSQL
     #[arg(long, global = true)]
     dsn: Option<String>,
     #[command(subcommand)]

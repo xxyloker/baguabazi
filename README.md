@@ -1,6 +1,6 @@
 # 八卦八字（baguabazi）
 
-Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基于 gpui-kit / gpui-component）。
+Rust 写的八字排盘引擎 + 本地 SQLite 批语库（PostgreSQL 可选）+ GPUI 桌面界面（基于 gpui-kit / gpui-component）。
 
 ## 功能
 
@@ -15,7 +15,7 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
   - 其他格局成破提示：正官、财、印、食神、伤官、建禄、羊刃、月劫的候选与风险
   - 大运精确到交运日期；支持 `--year` 流年查询
   - 真太阳时：按经度差 + 均时差校正（NOAA 近似式），节气边界同步换算到同一时制
-- **批语库**：124 条内置规则存在 PostgreSQL，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`），每条批语均附白话文讲解；数据库不可用时自动回退内置规则
+- **批语库**：124 条内置规则默认存在本地 SQLite，支持条件 DSL、优先级、出处与来源类型（`classic` / `compiled`），每条批语均附白话文讲解；数据库不可用时自动回退内置规则
 - **可解释性**：批语与格局、七杀制化、格局提示、旺衰、五行、用神、关系、神煞、大运、流年等分析项统一输出 `plain`（白话）与 `evidence`（依据），默认白话展示，专业模式查看原文与依据
 - **排盘记录**：可保存/列出/删除排盘记录（`chart_records`），界面支持保存当前排盘与点击历史记录载入
 - **CLI**：`paipan`（只看盘）、`db`（迁移/灌库/校验/导入导出/记录）、`judge`（排盘 + 批语，可 `--save` / `--markdown` / `--json`）
@@ -24,15 +24,13 @@ Rust 写的八字排盘引擎 + PostgreSQL 批语库 + GPUI 桌面界面（基�
 ## 依赖
 
 - Rust 1.85+（本机 1.100）
-- PostgreSQL（本地已建库即可，默认走 Unix socket）
+- 存储：默认使用内置 `rusqlite`（bundled）本地 SQLite，无需安装数据库；PostgreSQL 作为可选后端保留（`--dsn`）
 - GPUI 桌面端（`gpui-kit`）：支持 Linux 与 Windows；Linux 下需要可用的 Wayland 或 X11 会话，缺少开发包时见下方 Linux 说明；Windows 构建产物见下方“Windows”
 
 ## 快速开始
 
 ```bash
-createdb baguabazi
-
-# 一条命令完成建表 + 灌入内置批语库与省市坐标
+# 默认本地 SQLite，一条命令完成建表 + 灌入内置批语库与省市坐标
 cargo run -- db setup
 
 # 也可分开执行：cargo run -- db init && cargo run -- db seed
@@ -50,16 +48,22 @@ sh scripts/install-desktop.sh
 cargo run -- gui
 ```
 
-数据库连接默认按以下顺序解析：
+存储连接按以下顺序解析：
 
 1. `--dsn` 参数
 2. 环境变量 `BAGUABAZI_DSN`
 3. 环境变量 `DATABASE_URL`
-4. 回退：Linux 为 `host=/var/run/postgresql user=$USER dbname=baguabazi`，Windows 为 `host=localhost user=%USERNAME% dbname=baguabazi`
+4. 以上均未设置时使用本地 SQLite：Linux 为 `$XDG_DATA_HOME/baguabazi/baguabazi.db`（默认 `~/.local/share/baguabazi/baguabazi.db`），Windows 为 `%APPDATA%\baguabazi\baguabazi.db`；可用 `BAGUABAZI_DB` 覆盖路径
+
+连接串格式：
+
+- SQLite：`sqlite:path/to/file.db`、`sqlite::memory:`，或以 `.db` / `.sqlite` 结尾的路径
+- PostgreSQL：`postgres://user:pass@host/db` 或 `host=127.0.0.1 user=postgres dbname=baguabazi`（需显式提供 DSN）
 
 示例：
 
 ```bash
+cargo run -- --dsn "sqlite:/tmp/baguabazi.db" db setup
 cargo run -- --dsn "host=127.0.0.1 user=postgres dbname=baguabazi" db stats
 ```
 
@@ -82,7 +86,7 @@ baguabazi judge --datetime "YYYY-MM-DD HH:MM" [--gender 男|女] [--category 十
 baguabazi gui
 ```
 
-`judge` 在 PostgreSQL 不可用时会回退到内置 `data/judgments.json`（`--save` 仍需要数据库）。`paipan` / `judge` 默认按白话模式（`--mode plain`）展示，只显示白话讲解与出处；`--mode pro` 会保留原文、术语、依据、规则编码与优先级。`db validate-rules` 同时执行条件校验与文案 lint（缺少白话、空正文、占位符格式错误、绝对化/恐吓词会报错）。
+`judge` 在数据库不可用或 SQLite 尚未灌库时会回退到内置 `data/judgments.json`（`--save` 仍需先运行 `db setup`）。`paipan` / `judge` 默认按白话模式（`--mode plain`）展示，只显示白话讲解与出处；`--mode pro` 会保留原文、术语、依据、规则编码与优先级。`db validate-rules` 同时执行条件校验与文案 lint（缺少白话、空正文、占位符格式错误、绝对化/恐吓词会报错）。
 
 时间默认按**北京时间（东八区）民用时**理解；提供 `--longitude`（东经为正）后启用**真太阳时**校正（经度差 + 均时差）。生时换算与节气时刻使用同一时制，因此立春/交节边界的年月柱判断不受影响；日柱/时柱按校正后的本地真太阳时确定。
 
@@ -93,11 +97,13 @@ baguabazi gui
 
 ## 数据库结构
 
-迁移脚本：`migrations/001_init.sql`、`migrations/002_places.sql`、`migrations/003_judgment_explain.sql`；迁移记录在 `schema_migrations` 表中，已执行的脚本不会重复执行。
+默认数据库：本地 SQLite 文件（开启 WAL 与 `foreign_keys`；见上方路径说明）。
+
+迁移脚本：SQLite 使用 `migrations/sqlite/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql`；PostgreSQL 保留 `migrations/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql` 作为可选后端。迁移记录在 `schema_migrations` 表中，已执行的脚本不会重复执行。
 
 - `judgment_rules`：批语规则
-  - `code` 唯一键；`category`、`title`、`condition`(JSONB)、`text`、`explain`（白话讲解）、`source`、`source_type`、`priority`、`enabled`、`tags`(JSONB)
-- `chart_records`：排盘记录（`input_datetime`、`gender`、`day_boundary`、`chart` JSONB、`created_at`）
+  - `code` 唯一键；`category`、`title`、`condition`（SQLite TEXT / PostgreSQL JSONB）、`text`、`explain`（白话讲解）、`source`、`source_type`、`priority`、`enabled`、`tags`（SQLite TEXT / PostgreSQL JSONB）
+- `chart_records`：排盘记录（`input_datetime`、`gender`、`day_boundary`、`chart` JSON、`created_at`）
 - `provinces` / `cities`：34 个省级行政区与 388 个城市中心点经纬度，用于界面省市联动和真太阳时经度填充
 
 种子文件：
@@ -151,14 +157,15 @@ baguabazi gui
 - 旺衰可切换简单粗评 / 加权粗评；加权粗评按藏干权重并考虑六冲、六合折算
 - 批语规则：内置与数据库规则加载时校验条件 DSL 结构、source_type 与 code 唯一性；非法条件直接报错；`db validate-rules` 可做分类覆盖率、文案 lint 与粗粒度冲突检测
 - 可解释性：`Chart.schema_version = 3`；批语与各类分析项均输出 `plain` / `evidence`（新字段 `serde(default)` 兼容旧记录），默认白话展示，专业模式或 `--mode pro` 查看原文、术语与依据
-- 离线模式：数据库不可用时 `judge` 与 GUI 自动回退内置批语库；排盘、批语均可离线运行，历史记录保存/删除仍通过本地 PostgreSQL
-- CI：`.github/workflows/ci.yml` 在推送和 PR 时运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`，并构建 Linux release 包
-- 隐私：历史记录仅保存在本机 PostgreSQL，可用 `db records` 查看、`db delete-record <id>` 删除；规则可用 `db export-rules` / `db import-rules` 导入导出
+- 离线模式：默认 SQLite 零配置；数据库不可用或未灌库时 `judge` 与 GUI 自动回退内置批语库，排盘、批语均可离线运行
+- CI：`.github/workflows/ci.yml` 在推送和 PR 时运行 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`，并构建 Linux / Windows release 包；另设可选 `postgres-optional` job 验证 PostgreSQL 后端
+- 隐私：历史记录仅保存在本机 SQLite 文件（或显式配置的 PostgreSQL），可用 `db records` 查看、`db delete-record <id>` 删除；规则可用 `db export-rules` / `db import-rules` 导入导出
 - 测试：
-  - 单元测试：干支/藏干/十神/纳音/长生/空亡表，五行统计，大运起运日期，神煞，条件 DSL 与校验/冲突检测，格局/用神/建禄羊刃/七杀制化/格局提示，旺衰切换，流年，真太阳时，节气边界与无效年份，内置省市坐标校验，批语显示模式与文案 lint 等（74 个）
+  - 单元测试：干支/藏干/十神/纳音/长生/空亡表，五行统计，大运起运日期，神煞，条件 DSL 与校验/冲突检测，格局/用神/建禄羊刃/七杀制化/格局提示，旺衰切换，流年，真太阳时，节气边界与无效年份，内置省市坐标校验，批语显示模式与文案 lint，SQLite 内存库迁移/upsert/记录读写等（77 个）
   - `tests/cross_check.rs`：与 `lunar-rs` 的 `EightChar` 对拍约 7680 组日期/时辰（21×12×3×5×2 + 61×2），覆盖 1950–2050 抽样、立春边界、23 点换日两种流派
   - `tests/explainability.rs`：所有面向用户的分析项统一校验非空 `plain` + `evidence`，批语校验 `explain` / `plain` / `evidence`
   - `tests/seed_match.rs`：内置 124 条种子规则端到端匹配、文案 lint、占位符 fact 校验、七杀制化黄金命例与非七杀格兼容
+  - `tests/postgres_optional.rs`：设置 `BAGUABAZI_TEST_POSTGRES_DSN` 时验证 PostgreSQL 后端迁移 / upsert / 记录读写（CI 可选 job）
 
 ```bash
 cargo test
@@ -186,7 +193,7 @@ src/
   facts.rs        排盘结果压平为批语规则 facts
   rules.rs        批语规则结构与条件 DSL、占位符渲染
   interpreter.rs  规则匹配与分组
-  db.rs           PostgreSQL 读写、迁移与种子
+  db.rs           默认 SQLite + 可选 PostgreSQL 存取、迁移与种子
   places.rs       省级行政区/城市经纬度数据与回退读取
   render.rs       终端文本渲染
   report.rs       Markdown 报告渲染
@@ -198,7 +205,10 @@ src/
   gui/widgets.rs  通用小部件与窗口控制按钮
   cli.rs          命令行入口与子命令
   main.rs         入口（调用 cli::run）
-migrations/001_init.sql
+migrations/sqlite/001_init.sql
+migrations/sqlite/002_places.sql
+migrations/sqlite/003_judgment_explain.sql
+migrations/001_init.sql          PostgreSQL 可选后端
 migrations/002_places.sql
 migrations/003_judgment_explain.sql
 data/judgments.json
@@ -229,7 +239,7 @@ tests/
 - 操作区提供「怎么看八字」帮助按钮，展开四柱、日主旺衰、五行、十神、格局用神、神煞、大运、批语与常见误区的阅读指南
 - “保存当前排盘”写入 `chart_records`；“历史记录”列表可点击载入之前的排盘
 
-界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写 PostgreSQL（需先 `db setup`），数据库不可用时批语与省市列表回退到内置数据，排盘与批语仍可离线查看（保存记录仍需数据库）。
+界面启动时会自动用默认时间排一次盘；批语、记录与省市列表优先读写本地 SQLite（PostgreSQL 通过 `--dsn` 可选启用），数据库不可用或未灌库时批语与省市列表回退到内置数据，排盘与批语仍可离线查看。
 
 ### Windows
 
@@ -242,7 +252,8 @@ cargo build --release --locked
 ```
 
 - 也可双击压缩包内的 `baguabazi-gui.bat` 启动图形界面。
-- PostgreSQL 在 Windows 为可选后端：不配置时批语与省市数据自动回退内置数据；需要数据库时可用 `--dsn "host=localhost user=postgres dbname=baguabazi"` 或设置 `BAGUABAZI_DSN` / `DATABASE_URL`。
+- 默认使用本地 SQLite：`%APPDATA%\baguabazi\baguabazi.db`（可用 `BAGUABAZI_DB` 覆盖）；未运行 `db setup` 时批语与省市数据回退内置数据。
+- PostgreSQL 为可选后端：需要时使用 `--dsn "host=localhost user=postgres dbname=baguabazi"` 或设置 `BAGUABAZI_DSN` / `DATABASE_URL`。
 
 ### Linux 图形依赖
 
