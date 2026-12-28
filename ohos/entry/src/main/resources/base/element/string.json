@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "八卦八字入口模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "八字排盘与批语"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "八卦八字"
+    }
+  ]
+}

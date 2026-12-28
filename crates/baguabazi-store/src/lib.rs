@@ -1,22 +1,25 @@
-//! 存储层：默认本地 SQLite，PostgreSQL 作为可选后端。
+//! 存储层：默认本地 SQLite，PostgreSQL 作为可选后端（`postgres` feature，桌面端默认开启）。
 //!
 //! - 未提供连接串时使用本地 SQLite：`<XDG_DATA_HOME>/baguabazi/baguabazi.db`
 //!   （Windows 为 `%APPDATA%\baguabazi\baguabazi.db`），可用 `BAGUABAZI_DB` 覆盖；
 //! - 传入 `sqlite:path`（或 `.db` / `.sqlite` 路径）使用 SQLite；
-//! - 传入 `postgres://...` 或 `host=...` 连接串时使用 PostgreSQL。
+//! - 传入 `postgres://...` 或 `host=...` 连接串时使用 PostgreSQL（需启用 `postgres` feature）。
 
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::places::{self, City, Province};
-use crate::rules::{self, JudgmentRule};
 use anyhow::{Context, Result};
+use baguabazi_core::places::{self, City, Province};
+use baguabazi_core::rules::{self, JudgmentRule};
+#[cfg(feature = "postgres")]
 use postgres::{Client, NoTls};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+pub use baguabazi_core::rules::{SEED_JSON, load_seed_rules};
 
 /// 一条已保存的排盘记录。
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -29,15 +32,13 @@ pub struct ChartRecord {
     pub chart: Value,
 }
 
-/// 内置种子批语库（编译时嵌入）。
-pub const SEED_JSON: &str = include_str!("../data/judgments.json");
-
 pub struct Store {
     backend: Backend,
 }
 
 enum Backend {
     Sqlite(Connection),
+    #[cfg(feature = "postgres")]
     Postgres(Client),
 }
 
@@ -104,7 +105,14 @@ pub fn connect(dsn: Option<&str>) -> Result<Store> {
             if let Some(path) = sqlite_path_from_target(&target) {
                 connect_sqlite(&path)
             } else {
-                connect_postgres(&target)
+                #[cfg(feature = "postgres")]
+                {
+                    connect_postgres(&target)
+                }
+                #[cfg(not(feature = "postgres"))]
+                {
+                    anyhow::bail!("未启用 PostgreSQL 后端（需要 feature = \"postgres\"）：{target}")
+                }
             }
         }
         None => connect_sqlite(default_sqlite_path()),
@@ -136,6 +144,7 @@ pub fn connect_sqlite(path: impl AsRef<Path>) -> Result<Store> {
     })
 }
 
+#[cfg(feature = "postgres")]
 pub fn connect_postgres(dsn: &str) -> Result<Store> {
     let client = Client::connect(dsn, NoTls).with_context(|| {
         format!(
@@ -147,6 +156,7 @@ pub fn connect_postgres(dsn: &str) -> Result<Store> {
     })
 }
 
+#[cfg(feature = "postgres")]
 const POSTGRES_MIGRATIONS: [(&str, &str); 3] = [
     ("001_init.sql", include_str!("../migrations/001_init.sql")),
     (
@@ -177,11 +187,13 @@ const SQLITE_MIGRATIONS: [(&str, &str); 3] = [
 /// 创建/升级表结构：只执行尚未记录在 `schema_migrations` 中的迁移。
 pub fn init_schema(store: &mut Store) -> Result<usize> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => init_schema_postgres(client),
         Backend::Sqlite(conn) => init_schema_sqlite(conn),
     }
 }
 
+#[cfg(feature = "postgres")]
 fn init_schema_postgres(client: &mut Client) -> Result<usize> {
     client
         .batch_execute(
@@ -248,6 +260,7 @@ fn init_schema_sqlite(conn: &mut Connection) -> Result<usize> {
 /// 当前已记录的迁移版本。
 pub fn applied_migrations(store: &mut Store) -> Result<Vec<String>> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let rows = client.query(
                 "SELECT version FROM schema_migrations ORDER BY version",
@@ -268,21 +281,16 @@ pub fn applied_migrations(store: &mut Store) -> Result<Vec<String>> {
     }
 }
 
-pub fn load_seed_rules() -> Result<Vec<JudgmentRule>> {
-    let rules = serde_json::from_str::<Vec<JudgmentRule>>(SEED_JSON)
-        .context("解析内置批语库 data/judgments.json 失败")?;
-    rules::validate_rules(&rules)?;
-    Ok(rules)
-}
-
 pub fn seed_rules(store: &mut Store, rules: &[JudgmentRule]) -> Result<usize> {
     rules::validate_rules(rules)?;
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => seed_rules_postgres(client, rules),
         Backend::Sqlite(conn) => seed_rules_sqlite(conn, rules),
     }
 }
 
+#[cfg(feature = "postgres")]
 fn seed_rules_postgres(client: &mut Client, rules: &[JudgmentRule]) -> Result<usize> {
     let mut tx = client.transaction().context("开启事务失败")?;
     for rule in rules {
@@ -373,11 +381,13 @@ pub fn seed_embedded(store: &mut Store) -> Result<usize> {
 /// 把内置省市坐标 upsert 进数据库，返回 (省级行政区数, 城市数)。
 pub fn seed_places(store: &mut Store, provinces: &[Province]) -> Result<(usize, usize)> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => seed_places_postgres(client, provinces),
         Backend::Sqlite(conn) => seed_places_sqlite(conn, provinces),
     }
 }
 
+#[cfg(feature = "postgres")]
 fn seed_places_postgres(client: &mut Client, provinces: &[Province]) -> Result<(usize, usize)> {
     let mut tx = client.transaction().context("开启事务失败")?;
     let mut city_count = 0;
@@ -463,6 +473,7 @@ pub fn seed_embedded_places(store: &mut Store) -> Result<(usize, usize)> {
 /// 读取省级行政区名称列表。
 pub fn load_province_names(store: &mut Store) -> Result<Vec<String>> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let rows = client.query("SELECT name FROM provinces ORDER BY sort_order, id", &[])?;
             Ok(rows.iter().map(|row| row.get("name")).collect())
@@ -482,6 +493,7 @@ pub fn load_province_names(store: &mut Store) -> Result<Vec<String>> {
 /// 读取某省的城市及坐标。
 pub fn load_cities(store: &mut Store, province: &str) -> Result<Vec<City>> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let rows = client.query(
                 "SELECT c.name, c.longitude, c.latitude
@@ -527,6 +539,7 @@ pub fn load_cities(store: &mut Store, province: &str) -> Result<Vec<City>> {
 /// 在数据库中查找指定省份下的指定城市。
 pub fn find_city(store: &mut Store, province: &str, city: &str) -> Result<Option<City>> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let row = client.query_opt(
                 "SELECT c.name, c.longitude, c.latitude
@@ -579,6 +592,7 @@ pub fn load_rules_fallback(dsn: Option<&str>, category: Option<&str>) -> Result<
 
 pub fn load_rules(store: &mut Store, category: Option<&str>) -> Result<Vec<JudgmentRule>> {
     let rules = match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => load_rules_postgres(client, category)?,
         Backend::Sqlite(conn) => load_rules_sqlite(conn, category)?,
     };
@@ -586,6 +600,7 @@ pub fn load_rules(store: &mut Store, category: Option<&str>) -> Result<Vec<Judgm
     Ok(rules)
 }
 
+#[cfg(feature = "postgres")]
 fn load_rules_postgres(client: &mut Client, category: Option<&str>) -> Result<Vec<JudgmentRule>> {
     let rows = match category {
         Some(category) => client.query(
@@ -679,6 +694,7 @@ fn load_rules_sqlite(conn: &mut Connection, category: Option<&str>) -> Result<Ve
 
 pub fn count_rules(store: &mut Store) -> Result<i64> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let row = client.query_one("SELECT COUNT(*) AS n FROM judgment_rules", &[])?;
             Ok(row.get::<_, i64>("n"))
@@ -699,6 +715,7 @@ pub fn save_chart_record(
     chart: &Value,
 ) -> Result<i64> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             let row = client.query_one(
                 "INSERT INTO chart_records (input_datetime, gender, day_boundary, chart)
@@ -725,11 +742,13 @@ pub fn save_chart_record(
 pub fn list_chart_records(store: &mut Store, limit: i64) -> Result<Vec<ChartRecord>> {
     let limit = limit.clamp(1, 200);
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => list_chart_records_postgres(client, limit),
         Backend::Sqlite(conn) => list_chart_records_sqlite(conn, limit),
     }
 }
 
+#[cfg(feature = "postgres")]
 fn list_chart_records_postgres(client: &mut Client, limit: i64) -> Result<Vec<ChartRecord>> {
     let rows = client.query(
         "SELECT id, input_datetime, gender, day_boundary, chart,
@@ -789,6 +808,7 @@ fn list_chart_records_sqlite(conn: &mut Connection, limit: i64) -> Result<Vec<Ch
 
 pub fn delete_chart_record(store: &mut Store, id: i64) -> Result<bool> {
     match &mut store.backend {
+        #[cfg(feature = "postgres")]
         Backend::Postgres(client) => {
             Ok(client.execute("DELETE FROM chart_records WHERE id = $1", &[&id])? > 0)
         }

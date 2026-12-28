@@ -15,6 +15,17 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// 内置批语库种子数据（编译时嵌入）。
+pub const SEED_JSON: &str = include_str!("../data/judgments.json");
+
+/// 解析并校验内置批语库。
+pub fn load_seed_rules() -> Result<Vec<JudgmentRule>> {
+    let rules: Vec<JudgmentRule> =
+        serde_json::from_str(SEED_JSON).context("解析内置批语库 data/judgments.json 失败")?;
+    validate_rules(&rules)?;
+    Ok(rules)
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct JudgmentRule {
     #[serde(default)]

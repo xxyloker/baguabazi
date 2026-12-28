@@ -7,3 +7,16 @@ doc/
 *.db-shm
 *.sqlite
 *.sqlite3
+
+# HarmonyOS
+/ohos/.hvigor
+/ohos/oh_modules
+/ohos/entry/build
+/ohos/entry/.cxx
+/ohos/entry/oh_modules
+/ohos/entry/libs/arm64-v8a/*.so
+/ohos/signing/
+
+/dist
+
+/.hvigor

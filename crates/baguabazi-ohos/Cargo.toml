@@ -1,0 +1,16 @@
+[package]
+name = "baguabazi-ohos"
+version = "0.1.0"
+edition = "2024"
+description = "八卦八字 HarmonyOS Node-API 桥接"
+
+[lib]
+name = "baguabazi_ohos"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+baguabazi-core = { path = "../baguabazi-core" }
+baguabazi-store = { path = "../baguabazi-store", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -86,7 +86,7 @@ baguabazi judge --datetime "YYYY-MM-DD HH:MM" [--gender 男|女] [--category 十
 baguabazi gui
 ```
 
-`judge` 在数据库不可用或 SQLite 尚未灌库时会回退到内置 `data/judgments.json`（`--save` 仍需先运行 `db setup`）。`paipan` / `judge` 默认按白话模式（`--mode plain`）展示，只显示白话讲解与出处；`--mode pro` 会保留原文、术语、依据、规则编码与优先级。`db validate-rules` 同时执行条件校验与文案 lint（缺少白话、空正文、占位符格式错误、绝对化/恐吓词会报错）。
+`judge` 在数据库不可用或 SQLite 尚未灌库时会回退到内置 `crates/baguabazi-core/data/judgments.json`（`--save` 仍需先运行 `db setup`）。`paipan` / `judge` 默认按白话模式（`--mode plain`）展示，只显示白话讲解与出处；`--mode pro` 会保留原文、术语、依据、规则编码与优先级。`db validate-rules` 同时执行条件校验与文案 lint（缺少白话、空正文、占位符格式错误、绝对化/恐吓词会报错）。
 
 时间默认按**北京时间（东八区）民用时**理解；提供 `--longitude`（东经为正）后启用**真太阳时**校正（经度差 + 均时差）。生时换算与节气时刻使用同一时制，因此立春/交节边界的年月柱判断不受影响；日柱/时柱按校正后的本地真太阳时确定。
 
@@ -99,7 +99,7 @@ baguabazi gui
 
 默认数据库：本地 SQLite 文件（开启 WAL 与 `foreign_keys`；见上方路径说明）。
 
-迁移脚本：SQLite 使用 `migrations/sqlite/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql`；PostgreSQL 保留 `migrations/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql` 作为可选后端。迁移记录在 `schema_migrations` 表中，已执行的脚本不会重复执行。
+迁移脚本：SQLite 使用 `crates/baguabazi-store/migrations/sqlite/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql`；PostgreSQL 保留 `crates/baguabazi-store/migrations/001_init.sql`、`002_places.sql`、`003_judgment_explain.sql` 作为可选后端。迁移记录在 `schema_migrations` 表中，已执行的脚本不会重复执行。
 
 - `judgment_rules`：批语规则
   - `code` 唯一键；`category`、`title`、`condition`（SQLite TEXT / PostgreSQL JSONB）、`text`、`explain`（白话讲解）、`source`、`source_type`、`priority`、`enabled`、`tags`（SQLite TEXT / PostgreSQL JSONB）
@@ -108,8 +108,8 @@ baguabazi gui
 
 种子文件：
 
-- `data/judgments.json`（124 条；编译时嵌入，`db seed` / `db import-rules` 按 `code` upsert）
-- `data/cities.json`（省市坐标；编译时嵌入，`db seed` 按省名/城市名 upsert）
+- `crates/baguabazi-core/data/judgments.json`（124 条；编译时嵌入，`db seed` / `db import-rules` 按 `code` upsert）
+- `crates/baguabazi-core/data/cities.json`（省市坐标；编译时嵌入，`db seed` 按省名/城市名 upsert）
 
 ## 条件 DSL
 
@@ -174,46 +174,52 @@ cargo test
 ## 项目结构
 
 ```text
+Cargo.toml          根包 baguabazi：CLI + GPUI 桌面端
+crates/
+  baguabazi-core/   纯核心（无平台/数据库依赖，可复用于鸿蒙/安卓）
+    src/
+      ganzhi.rs       干支/五行/十神/藏干/纳音/十二长生/空亡 + 合冲关系基础表
+      solar_terms.rs  节气时刻封装（基于 lunar-rs 的节令接口；支持经度/真太阳时换算）
+      true_solar.rs   真太阳时（经度差 + 均时差）
+      geju.rs         格局（月令本气法）与喜用神参考
+      qisha.rs        七杀格制化分析（候选/档位/证据/风险）
+      pattern_analysis.rs 通用格局成破提示
+      ten_god_match.rs 十神命中与档位/证据格式化公共逻辑
+      copy_lint.rs    批语文案 lint（白话缺失/空正文/占位符/恐吓词/字数/术语密度）
+      display_mode.rs 批语白话/专业显示模式
+      liunian.rs      流年查询
+      relations.rs    四柱刑冲合害分析
+      shensha.rs      神煞查表
+      bazi.rs         排盘入口与四柱
+      strength.rs     五行统计与旺衰粗评
+      dayun.rs        大运排算
+      facts.rs        排盘结果压平为批语规则 facts
+      rules.rs        批语规则结构与条件 DSL、占位符渲染
+      interpreter.rs  规则匹配与分组
+      places.rs       省级行政区/城市经纬度内置数据
+      render.rs       终端文本渲染
+      report.rs       Markdown 报告渲染
+    data/
+      judgments.json  内置批语库
+      cities.json     省市坐标
+  baguabazi-store/  存储层：SQLite 默认，PostgreSQL 为可选 feature（桌面端默认开启）
+    src/lib.rs      存取、迁移与种子（可从根包以 `baguabazi::db` 引用）
+    migrations/sqlite/001_init.sql
+    migrations/sqlite/002_places.sql
+    migrations/sqlite/003_judgment_explain.sql
+    migrations/001_init.sql          PostgreSQL 可选后端
+    migrations/002_places.sql
+    migrations/003_judgment_explain.sql
 src/
-  ganzhi.rs       干支/五行/十神/藏干/纳音/十二长生/空亡 + 合冲关系基础表
-  solar_terms.rs  节气时刻封装（基于 lunar-rs 的节令接口；支持经度/真太阳时换算）
-  true_solar.rs   真太阳时（经度差 + 均时差）
-  geju.rs         格局（月令本气法）与喜用神参考
-  qisha.rs        七杀格制化分析（候选/档位/证据/风险）
-  pattern_analysis.rs 通用格局成破提示
-  ten_god_match.rs 十神命中与档位/证据格式化公共逻辑
-  copy_lint.rs    批语文案 lint（白话缺失/空正文/占位符/恐吓词/字数/术语密度）
-  display_mode.rs 批语白话/专业显示模式
-  liunian.rs      流年查询
-  relations.rs    四柱刑冲合害分析
-  shensha.rs      神煞查表
-  bazi.rs         排盘入口与四柱
-  strength.rs     五行统计与旺衰粗评
-  dayun.rs        大运排算
-  facts.rs        排盘结果压平为批语规则 facts
-  rules.rs        批语规则结构与条件 DSL、占位符渲染
-  interpreter.rs  规则匹配与分组
-  db.rs           默认 SQLite + 可选 PostgreSQL 存取、迁移与种子
-  places.rs       省级行政区/城市经纬度数据与回退读取
-  render.rs       终端文本渲染
-  report.rs       Markdown 报告渲染
+  cli.rs          命令行入口与子命令
+  main.rs         入口（调用 cli::run）
+  places.rs       桌面侧省市数据（数据库优先，回退核心内置数据）
   gui/mod.rs      GPUI 应用状态与窗口
   gui/help.rs     界面内置“怎么看八字”帮助
   gui/place_picker.rs 省市联动选择器与经度回填
   gui/render.rs   界面区块渲染
   gui/theme.rs    浅色/深色配色
   gui/widgets.rs  通用小部件与窗口控制按钮
-  cli.rs          命令行入口与子命令
-  main.rs         入口（调用 cli::run）
-migrations/sqlite/001_init.sql
-migrations/sqlite/002_places.sql
-migrations/sqlite/003_judgment_explain.sql
-migrations/001_init.sql          PostgreSQL 可选后端
-migrations/002_places.sql
-migrations/003_judgment_explain.sql
-data/judgments.json
-.github/workflows/ci.yml
-data/cities.json
 assets/icon.svg
 assets/icon.png
 assets/icons/       多尺寸系统图标（16–512）
@@ -254,6 +260,29 @@ cargo build --release --locked
 - 也可双击压缩包内的 `baguabazi-gui.bat` 启动图形界面。
 - 默认使用本地 SQLite：`%APPDATA%\baguabazi\baguabazi.db`（可用 `BAGUABAZI_DB` 覆盖）；未运行 `db setup` 时批语与省市数据回退内置数据。
 - PostgreSQL 为可选后端：需要时使用 `--dsn "host=localhost user=postgres dbname=baguabazi"` 或设置 `BAGUABAZI_DSN` / `DATABASE_URL`。
+
+### HarmonyOS（命令行工具）
+
+鸿蒙端复用 `crates/baguabazi-core`（排盘/批语）与 `crates/baguabazi-store`（SQLite，关闭 PostgreSQL feature），
+通过 `crates/baguabazi-ohos` 的 Node-API 桥接暴露给 ArkTS，界面工程在 `ohos/`（ArkUI）。
+
+前置：HarmonyOS 命令行工具（SDK + NDK）、`rustup target add aarch64-unknown-linux-ohos`。
+
+```bash
+# 1) 交叉编译 NAPI 库并复制到 ohos/entry/libs/arm64-v8a
+sh scripts/build-ohos.sh
+
+# 2) 构建 HAP（未签名）
+cd ohos
+ohpm install
+hvigorw assembleHap
+# 产物：ohos/entry/build/default/outputs/default/entry-default-unsigned.hap
+```
+
+- 数据库位于应用沙箱：`<databaseDir>/baguabazi.db`，首次启动自动执行迁移并写入 124 条批语与省市坐标。
+- 一键签名安装包：`bash scripts/package-ohos.sh` → `dist/baguabazi-ohos-arm64-signed.hap`（默认读取 `ohos/signing/` 下的 keystore、AGC 证书与调试 Profile，可用 `OHOS_KEYSTORE` / `OHOS_KEY_ALIAS` / `OHOS_KEY_PWD` / `OHOS_STORE_PWD` / `OHOS_CERT_CHAIN` / `OHOS_PROFILE` 覆盖）。
+- NAPI 接口（全部为 JSON 字符串入/出）：`initStore`、`judge`、`saveRecord`、`listRecords`、`deleteRecord`、`provinces`、`cities`、`findCity`。
+- HarmonyOS 真机安装需使用 AGC 签发的调试证书与包含设备 UDID 的调试 Profile，通过 `hap-sign-tool.jar sign-app` 签名后 `hdc install`；OpenHarmony 测试签名仅适用于 OpenHarmony 设备/模拟器。
 
 ### Linux 图形依赖
 
