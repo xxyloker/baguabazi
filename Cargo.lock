@@ -682,12 +682,47 @@ name = "baguabazi"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "baguabazi-core",
+ "baguabazi-store",
  "chrono",
  "clap",
+ "embed-resource",
  "gpui-kit",
  "image",
  "jiff 1.1.1",
  "lunar-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "baguabazi-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "lunar-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "baguabazi-ohos"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "baguabazi-core",
+ "baguabazi-store",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "baguabazi-store"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "baguabazi-core",
  "postgres",
  "rusqlite",
  "serde",

@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "八卦八字 HarmonyOS 入口模块",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "libbaguabazi_ohos.so": "file:./libs/types/libbaguabazi_ohos"
+  }
+}

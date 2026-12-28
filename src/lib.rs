@@ -1,24 +1,11 @@
-pub mod bazi;
+//! 命令行与桌面端壳层；排盘与批语核心见 [`baguabazi_core`]，存储层见 [`baguabazi_store`]。
+
 pub mod cli;
-pub mod copy_lint;
-mod dayun;
-pub mod db;
-pub mod display_mode;
-pub mod facts;
-pub mod ganzhi;
-pub mod geju;
 pub mod gui;
-pub mod interpreter;
-pub mod liunian;
-pub mod pattern_analysis;
 pub mod places;
-pub mod qisha;
-pub mod relations;
-pub mod render;
-pub mod report;
-pub mod rules;
-pub mod shensha;
-pub mod solar_terms;
-mod strength;
-pub mod ten_god_match;
-pub mod true_solar;
+
+pub use baguabazi_core::{
+    bazi, copy_lint, display_mode, facts, ganzhi, geju, interpreter, liunian, pattern_analysis,
+    qisha, relations, render, report, rules, shensha, solar_terms, ten_god_match, true_solar,
+};
+pub use baguabazi_store as db;

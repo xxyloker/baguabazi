@@ -1,0 +1,6 @@
+{
+  "name": "libbaguabazi_ohos.so",
+  "types": "./index.d.ts",
+  "version": "1.0.0",
+  "description": "八卦八字 HarmonyOS 原生桥接类型声明"
+}
